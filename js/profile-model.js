@@ -166,7 +166,7 @@ export function buildStationProfile(station, {sites, radius = STATION_RADIUS_M} 
  * building carries no plot or house count — the extent is an approximate picture, the record is the DOL's.
  */
 export function buildBuildingProfile(sel) {
-  return {key: sel?.key || '', kind: sel?.kind || 'osm', height: sel?.height ?? null, site: sel?.site || null};
+  return {key: sel?.key || '', kind: sel?.kind || 'osm', heightFrom: sel?.heightFrom || '', height: sel?.height ?? null, site: sel?.site || null};
 }
 
 /** Share helpers for the charts and tests. */
