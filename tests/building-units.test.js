@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tileToLonLat, parseVectorTile} from '../js/shell/mvt.js';
-import {shapeTile, shapeCmTile, planCmRequests, installMassing, cmFeatureId, focusFeatureId, cmHeight, tileBox, countOwn, OWN_RATIO, CM_ID_BASE, CM_SLOTS, DEFAULT_CM_HEIGHT_M, HEIGHT_LIFT_M,
+import {shapeTile, shapeCmTile, planCmRequests, installMassing, cmFeatureId, focusFeatureId, cmHeight, tileBox, countOwn, OWN_RATIO, indexCmBuildings, indexOsmBuildings, CM_ID_BASE, CM_SLOTS, DEFAULT_CM_HEIGHT_M, HEIGHT_LIFT_M,
   MAX_CM_REQUESTS, CITY_LAYER, CONTEXT_LAYER, CONTEXT_SOURCE, CM_CREDIT_LAYER, FOCUS_SOURCE, roundingRadiusM, encloseOffsetM} from '../js/massing.js';
 import {cmTileUrl, zoneAt, zonesFor, zonesOf, validUnitFile, createBuildingUnitStore, CM_TILE_API, CM_ATTRIBUTION} from '../js/shell/building-units.js';
 import {joinBuildings} from '../js/shell/building-join.js';
@@ -34,23 +34,18 @@ const osmBytes = encodeTile(osmTile.layers), cmBytes = encodeTile(cmTile.layers)
 const osmLayer = parseVectorTile(osmBytes).layers.building, cmLayer = parseVectorTile(cmBytes).layers['building-detail'];
 const r = roundingRadiusM(16), d = encloseOffsetM(r);
 
-test('a CityMETER unit replaces the OSM buildings of the focus whose interior falls in it; parts (LOD2) stay; the city tier hides the feature and its other buildings come back as context', () => {
+test('D35 (owner 2026-12-13): a CityMETER unit never replaces OSM — every OSM building of the focus stays (parts LOD2 too), nothing is hidden, no context; the outline stays for the join; ids never change', () => {
   const out = shapeTile(T, osmLayer, {regions: [focus], radiusM: r, offsetM: d, zones: [ZONE]});
-  const drawn = out.features.map(f => f.properties.osm_id).sort();
-  assert.deepEqual(drawn, [203, 204], 'A (201, in the unit) is replaced; the part (203) and the building outside the unit (204) stay');
-  assert.equal(out.replaced, 1);
-  assert.deepEqual([...out.hiddenIds], [201], 'the city tier hides the replaced feature by its tile id');
-  assert.equal(out.context.length, 1, 'B — the same feature, outside the focus — is drawn as context');
-  assert.deepEqual(out.context[0].properties, {height: 6, base: 0});
+  assert.deepEqual(out.features.map(f => f.properties.osm_id).sort(), [201, 203, 204], 'A (201) stays: OSM first, CityMETER Building V4 only where OSM has no building');
+  assert.equal(out.replaced, 0);
+  assert.equal(out.hiddenIds.size, 0, 'the city tier hides nothing');
+  assert.equal(out.context.length, 0);
   assert.equal(out.partOutlines.length, 1, 'the outline of the building mapped in parts is handed to the CityMETER tier');
-  assert.ok(out.footprints.some(b => b.outline && b.osmId === 202), 'the outline stays a join footprint (building-join groups its parts)');
-  // Without a zone the tile is drawn exactly as before (0.2.0): A drawn, nothing hidden, no context.
+  assert.ok(out.footprints.some(f => f.outline && f.osmId === 202), 'the outline stays a join footprint (building-join groups its parts)');
   const before = shapeTile(T, osmLayer, {regions: [focus], radiusM: r, offsetM: d});
   assert.deepEqual(before.features.map(f => f.properties.osm_id).sort(), [201, 203, 204]);
-  assert.equal(before.hiddenIds.size, 0); assert.equal(before.context.length, 0); assert.equal(before.replaced, 0);
-  // Stable ids: the zone changes which buildings are drawn, never their ids.
   const id = o => o.features.find(f => f.properties.osm_id === 204).id;
-  assert.equal(id(out), id(before));
+  assert.equal(id(out), id(before), 'stable ids: a zone changes nothing that is drawn');
 });
 
 test('CityMETER buildings: drawn once (home tile, shared geometry), only in the focus, never inside an OSM parts outline; height_m is the height', () => {
@@ -165,7 +160,7 @@ function fakeMap() {
   };
 }
 
-test('installMassing draws a CityMETER unit from its tiles, hides the replaced city-tier features (one hashed match), credits the source while drawn, and falls back to OSM when a tile fails', async () => {
+test('installMassing with a CityMETER unit (D35): OSM first, CityMETER Building V4 only where OSM has no building, nothing hidden, credited while drawn, OSM alone when a tile fails', async () => {
   const map = fakeMap();
   let cmOk = true;
   const fetched = [];
@@ -182,23 +177,26 @@ test('installMassing draws a CityMETER unit from its tiles, hides the replaced c
   const res = await massing.update({regions: [focus], zones: [ZONE], zoom: 16, enabled: true, city: true, latitude: 13.75, center: tileToLonLat(100, 100, T)});
   assert.equal(res.cm.requests, 2, 'its own tile and the western one (the focus and the unit box both touch the west edge)');
   assert.ok(fetched.some(u => u === cmTileUrl(T, ZONE.tileUnits[0], 'MUNICIPALITY')));
-  assert.equal(res.cm.kept, 2); assert.equal(res.replaced, 1); assert.equal(res.context, 1);
-  assert.deepEqual(map.filters[CITY_LAYER], ['all', ['!=', ['get', 'hide_3d'], true], ['match', ['id'], [201], false, true]]);
-  assert.equal(map.data[CONTEXT_SOURCE].features.length, 1);
-  assert.ok(Number.isFinite(map.data[CONTEXT_SOURCE].features[0].properties.fade), 'context carries its distance fade');
+  assert.equal(res.cm.kept, 1, 'c4 only: OSM draws c1 (its building A), c2 sits in a parts outline'); assert.equal(res.replaced, 0); assert.equal(res.context, 0);
+  assert.equal(res.cm.inParts, 1); assert.ok(res.cm.osmFirst >= 1, 'c1 left to OSM');
+  assert.ok(!JSON.stringify(map.filters[CITY_LAYER] ?? []).includes('match'), 'the city tier hides no feature');
+  assert.equal(map.data[CONTEXT_SOURCE]?.features?.length ?? 0, 0, 'no context: nothing was taken out of the city tier');
   assert.equal(map.visibility[CM_CREDIT_LAYER], 'visible', 'CityMETER Building V4 is credited while drawn');
-  assert.equal(map.visibility[CONTEXT_LAYER], 'visible');
   const sources = map.data[FOCUS_SOURCE].features.map(f => f.properties.source || 'osm').sort();
-  assert.deepEqual(sources, ['cm', 'cm', 'osm', 'osm']);
+  assert.deepEqual(sources, ['cm', 'osm', 'osm', 'osm']);
   // The join keys a CityMETER building `cm:` (the panel names its source and calls its height an estimate).
   const fps = massing.buildings();
-  const c1 = fps.find(b => b.source === 'cm' && b.height === 12.5);
-  const [lon, lat] = tileToLonLat(565, 565, T);
-  const j = joinBuildings(fps, [{id: 'h1', longitude: lon, latitude: lat}]);
+  const c4 = fps.find(b => b.source === 'cm');
+  const [lon, lat] = tileToLonLat(1730, 3030, T), [lonA, latA] = tileToLonLat(565, 565, T);
+  const j = joinBuildings(fps, [{id: 'h1', longitude: lon, latitude: lat}, {id: 'h2', longitude: lonA, latitude: latA}]);
   const key = j.byRow.get('h1');
-  assert.ok(key.startsWith('cm:')); assert.equal(j.buildings.get(key).kind, 'cm'); assert.deepEqual(j.buildings.get(key).refs, [c1.id]);
+  assert.ok(key.startsWith('cm:')); assert.equal(j.buildings.get(key).kind, 'cm'); assert.deepEqual(j.buildings.get(key).refs, [c4.id]);
+  assert.ok(j.byRow.get('h2').startsWith('osm:'), 'a point in A joins the OSM building drawn there');
   const html = renderBuilding({kind: 'cm', height: 12.5, geoms: [], faculties: [], site: {id: 's1', name: 'วิทยาเขตทดสอบ'}}, {unit: {id: 'students', one: 'คน'}, meta: {checkedOn: '2026-11-01'}});
   assert.match(html, /สูงราว 13 ม\./); assert.match(html, /title="ความสูงจาก CityMETER Building V4"/); assert.match(html, /ขอบอาคาร CityMETER Building V4/);
+  const htmlOsmCm = renderBuilding({kind: 'osm', heightFrom: 'osm-cm', height: 12.5, geoms: [], faculties: [], site: {id: 's1', name: 'วิทยาเขตทดสอบ'}}, {unit: {id: 'students', one: 'คน'}, meta: {checkedOn: '2026-11-01'}});
+  assert.match(htmlOsmCm, /title="ความสูงประมาณจากแบบจำลองของ CityMETER Building V4"/, 'D35: a default OSM height took the CityMETER height');
+  assert.match(htmlOsmCm, /ขอบอาคาร OpenStreetMap/, 'the outline is OpenStreetMap');
   assert.equal(BUILDING_SOURCE_TH.osm, 'OpenStreetMap');
   // A failing CityMETER tile: the unit stays on OSM in that tile (never an empty block), nothing hidden, no credit.
   // (A new tile unit: tiles already loaded are served from the cache.)
@@ -206,8 +204,8 @@ test('installMassing draws a CityMETER unit from its tiles, hides the replaced c
   const unitB = {...ZONE, id: 'unit-b', tileUnits: [{id: 'unit-b', bbox: ZONE.bbox}]};
   const fallback = await massing.update({regions: [ll(square(10, 10, 3000))], zones: [unitB], zoom: 16, enabled: true, city: true, latitude: 13.75, center: tileToLonLat(100, 100, T)});
   assert.equal(fallback.cm.failed, fallback.cm.requests); assert.equal(fallback.cm.kept, 0); assert.equal(fallback.replaced, 0);
-  assert.deepEqual(map.filters[CITY_LAYER], ['all', ['!=', ['get', 'hide_3d'], true]]);
-  assert.equal(map.data[CONTEXT_SOURCE].features.length, 0);
+  assert.ok(!JSON.stringify(map.filters[CITY_LAYER] ?? []).includes('match'));
+  assert.equal(map.data[CONTEXT_SOURCE]?.features?.length ?? 0, 0);
   assert.equal(map.visibility[CM_CREDIT_LAYER], 'none');
   assert.ok(map.data[FOCUS_SOURCE].features.some(f => f.properties.osm_id === 201), 'A is drawn from OSM again');
   massing.dispose();
@@ -278,7 +276,7 @@ test('building units: every unit follows the 15 % rule from its own recorded cou
 });
 
 /* ---------- the open subject's own extent takes the richer source (Housing Estate 0.1.1, js/massing.js#countOwn) ---------- */
-test('own extent: OSM wins where CityMETER holds fewer than 1.15 × its buildings — those OSM buildings stay, CityMETER’s in the extent go; holes and outside unchanged', () => {
+test('own extent under D35 (0.3.11, owner 2026-12-13): countOwn still reports the richer source of the extent; the drawing is OSM first there as everywhere — every OSM building stays, CityMETER only where OSM has no building within 20 m', () => {
   // Own extent inside the unit (left half): tile units 200…1800, with a hole 1400…1700.
   const holeRing = [[1400, 1400], [1400, 1700], [1700, 1700], [1700, 1400], [1400, 1400]];
   const own = [{outer: ll([[200, 200], [1800, 200], [1800, 1800], [200, 1800], [200, 200]]), holes: [ll(holeRing)]}];
@@ -286,34 +284,32 @@ test('own extent: OSM wins where CityMETER holds fewer than 1.15 × its building
     {id: 301, properties: {render_height: 6}, rings: [square(300, 300, 50)]},   // in the extent and the unit
     {id: 302, properties: {render_height: 6}, rings: [square(600, 600, 50)]},   // in the extent and the unit
     {id: 303, properties: {render_height: 6}, rings: [square(900, 300, 50)]},   // in the extent and the unit
-    {id: 304, properties: {render_height: 6}, rings: [square(1500, 1500, 50)]}, // in the hole: the unit decides (replaced)
-    {id: 305, properties: {render_height: 6}, rings: [square(2500, 300, 50)]},  // outside the unit: OSM anyway, not counted
+    {id: 304, properties: {render_height: 6}, rings: [square(1500, 1500, 50)]}, // in the hole
+    {id: 305, properties: {render_height: 6}, rings: [square(2500, 300, 50)]},  // outside the unit: not counted
   ]}])).layers.building;
   const cmFeatures = n => [
-    {properties: {height_m: '6.00'}, rings: [square(310, 310, 40)]},   // in the extent
-    {properties: {height_m: '6.00'}, rings: [square(1000, 1000, 40)]}, // in the extent
-    {properties: {height_m: '6.00'}, rings: [square(1520, 1520, 40)]}, // in the hole
-    {properties: {height_m: '6.00'}, rings: [square(100, 3000, 40)]},  // outside the extent
+    {properties: {height_m: '6.00'}, rings: [square(310, 310, 40)]},   // in the extent, on OSM 301
+    {properties: {height_m: '6.00'}, rings: [square(1000, 1000, 40)]}, // in the extent, no OSM building near
+    {properties: {height_m: '6.00'}, rings: [square(1520, 1520, 40)]}, // in the hole, on OSM 304
+    {properties: {height_m: '6.00'}, rings: [square(100, 3000, 40)]},  // outside the extent, no OSM building near
     ...Array.from({length: n}, (_, i) => ({properties: {height_m: '6.00'}, rings: [square(400 + i * 60, 1200, 40)]})), // more in the extent
   ];
   const cmOf = n => parseVectorTile(encodeTile([{name: 'building-detail', features: cmFeatures(n)}])).layers['building-detail'];
   const request = {tile: T, zone: ZONE, tileUnit: ZONE.tileUnits[0], tileType: 'MUNICIPALITY', slot: 0, key: 'k'};
   const count = cm => countOwn({tiles: [T], layers: [osm], zonesOf: () => [ZONE], requests: [request], cmLayers: [cm], own});
   assert.deepEqual(count(cmOf(0)), {osm: 3, cm: 2, source: 'osm'}, '2 < 1.15 × 3: OSM is the richer source in the extent');
-  assert.deepEqual(count(cmOf(2)), {osm: 3, cm: 4, source: 'cm'}, '4 ≥ 3.45: CityMETER stays');
+  assert.deepEqual(count(cmOf(2)), {osm: 3, cm: 4, source: 'cm'}, '4 ≥ 3.45: CityMETER is the richer source');
   assert.deepEqual(countOwn({tiles: [T], layers: [osm], zonesOf: () => [], requests: [], cmLayers: [], own}), {osm: 0, cm: 0, source: 'cm'}, 'no unit: nothing to decide');
   assert.equal(countOwn({tiles: [T], layers: [osm], zonesOf: () => [ZONE], own: []}).osm, 0, 'no extent: nothing counted');
-  // OSM wins: its buildings in the extent are kept, the one in the hole is still replaced by the unit.
+  // Whichever source is richer, every OSM building is drawn and CityMETER fills only where OSM has none.
   const whole = ll([[-10, -10], [4106, -10], [4106, 4106], [-10, 4106], [-10, -10]]);
-  const kept = shapeTile(T, osm, {regions: [whole], radiusM: r, offsetM: d, zones: [ZONE], keep: own});
-  assert.deepEqual(kept.features.map(f => f.properties.osm_id).sort(), [301, 302, 303, 305]);
-  assert.equal(kept.replaced, 1, '304 (in the hole) is replaced as before');
-  const before = shapeTile(T, osm, {regions: [whole], radiusM: r, offsetM: d, zones: [ZONE]});
-  assert.deepEqual(before.features.map(f => f.properties.osm_id).sort(), [305], 'without the rule the unit replaces all four');
-  assert.equal(kept.features.find(f => f.properties.osm_id === 305).id, before.features.find(f => f.properties.osm_id === 305).id, 'ids stay per tile building');
-  // …and CityMETER's buildings standing in the extent are left out; the hole and outside are drawn.
-  const cm = shapeCmTile(T, cmOf(0), {regions: [whole], radiusM: r, offsetM: d, skipPolys: own});
-  assert.equal(cm.inOwn, 2); assert.equal(cm.kept, 2);
-  assert.equal(shapeCmTile(T, cmOf(0), {regions: [whole], radiusM: r, offsetM: d}).kept, 4, 'without skipPolys every CityMETER building is drawn');
+  for (const n of [0, 2]) {
+    const cmLayer = cmOf(n);
+    const out = shapeTile(T, osm, {regions: [whole], radiusM: r, offsetM: d, zones: [ZONE], cm: indexCmBuildings([{tile: T, layer: cmLayer}])});
+    assert.deepEqual(out.features.map(f => f.properties.osm_id).sort(), [301, 302, 303, 304, 305], 'OSM first: in the extent, its hole and outside');
+    assert.equal(out.replaced, 0);
+    const cm = shapeCmTile(T, cmLayer, {regions: [whole], radiusM: r, offsetM: d, taken: out.taken, osm: indexOsmBuildings([{tile: T, layer: osm, zones: [ZONE]}])});
+    assert.equal(cm.kept, 2 + n, 'the CityMETER buildings on 301 and 304 go; those with no OSM building near are drawn');
+  }
   assert.equal(OWN_RATIO, 1.15, 'the units’ rule (owner 2026-11-01, point 3)');
 });
