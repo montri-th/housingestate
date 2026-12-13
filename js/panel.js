@@ -96,16 +96,26 @@ export const recordName = r => r.name || r.gov || 'ไม่มีชื่อ�
  * `data-prov`, its word for screen readers), then the method link. The researched catalogues, the companies' own
  * notices and reports, OpenStreetMap, rail and terrain join the source part when the view shows them.
  */
-export function provenance(ctx = {}, boundary = '', {records = true, projects = false, official = false, osm = false, rail = false, terrain = false, points = ''} = {}) {
+export function provenance(ctx = {}, boundary = '', {records = true, projects = false, official = false, osm = false, rail = false, terrain = false, points = '', trend = ''} = {}) {
   const meta = ctx.meta || {};
   const sources = [records ? `ระเบียนจัดสรรที่ดิน กรมที่ดิน · CityMETER ${thaiDate(meta.readOn || '')}`.trim() : '', projects ? 'บัญชีโครงการของผู้พัฒนา' : '',
     // The points production draws for the records (data/record-points.json, 0.2.0), with the day they were read.
     points ? `จุดบนแผนที่ CityMETER ${thaiDate(points)}`.trim() : '',
     official ? 'ประกาศและรายงานของบริษัท' : '', osm ? 'OpenStreetMap' : '',
     rail ? `CityMETER Transit ${thaiDate(meta.context?.rail?.asOf || '')}`.trim() : '',
-    terrain ? `SRTM 30 ม. (2543)${ctx.osmDate ? ` · OSM ${thaiDate(ctx.osmDate)}` : ''}` : ''].filter(Boolean);
+    terrain ? `SRTM 30 ม. (2543)${ctx.osmDate ? ` · OSM ${thaiDate(ctx.osmDate)}` : ''}` : '',
+    // Over time (TS-24): the launches' catalogues and Administrative Area's population file, with the day it was read.
+    trend].filter(Boolean);
   return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">ชุดข้อมูล </span>CityMETER Housing Estate</span> <span class="prov-part" data-prov="source"><span class="sr-only">แหล่ง</span>จาก ${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date">${pic('date')}<span class="sr-only">ตรวจ </span>${esc(thaiDate(meta.checkedOn || ''))}</span><span class="prov-part" data-prov="boundary">${pic('area')}<span class="sr-only">ขอบเขต </span>${esc(boundary)}</span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">วิธีนับ</a></span></p>`;
 }
+
+/**
+ * Over time (TS-24): the readings js/trend-view.js composed for this place — the projects' launches (project grain,
+ * never the records' measure) and the area's people — each under its own heading. Nothing when neither has data.
+ */
+export const trendSection = ctx => (ctx?.trend?.launches ? `<section class="panel-section trend-section" data-trend="launches"><div class="section-heading">${heading('date', 'โครงการเปิดตัวตามปี')}<span class="hint">โครงการ · บัญชีของผู้พัฒนา</span></div>${ctx.trend.launches}</section>` : '')
+  + (ctx?.trend?.people ? `<section class="panel-section trend-section" data-trend="people"><div class="section-heading">${heading('area', 'บริบทพื้นที่: คนรายเดือน')}<span class="hint">คน · ทะเบียนราษฎร</span></div>${ctx.trend.people}</section>` : '');
+const trendOf = ctx => ctx?.trend?.source || '';
 
 /* ---------- shared fragments ---------- */
 
@@ -331,7 +341,8 @@ export function renderOverview({insight, overview, focusMode = 'auto', fillOf = 
   const place = province ? provinceName(province) : 'ประเทศไทย';
   return `${searchBlock(search)}${aha}${metrics}${rank}${types}${ranking}${projects}${companyBlock(overview.companies)}${sitesHere}${stationBlock(overview.stations)}
     ${actionBar({kind: 'overview', province: province ? place : ''})}
-    ${provenance(ctx, `${place} · จังหวัดและอำเภอตามขอบเขตของ CityMETER`, {projects: overview.sites.count > 0, rail: overview.stations?.length > 0})}`;
+    ${trendSection(ctx)}
+    ${provenance(ctx, `${place} · จังหวัดและอำเภอตามขอบเขตของ CityMETER`, {projects: overview.sites.count > 0, rail: overview.stations?.length > 0, trend: trendOf(ctx)})}`;
 }
 
 /* ---------- Project ---------- */
@@ -477,7 +488,8 @@ export function renderDistrict(p, ctx = {}) {
     </section>
     <section class="panel-section"><div class="section-heading">${heading('segment', 'ประเภทแปลง')}<span class="hint">${esc(unit.one)}</span></div>${plotTypeBars(p.types, unit)}</section>
     ${records}${sites}
-    ${provenance(ctx, `${word}${u.name} · ${provinceName(u.province)} · ขอบเขตของ CityMETER`, {projects: p.sites.length > 0})}`;
+    ${trendSection(ctx)}
+    ${provenance(ctx, `${word}${u.name} · ${provinceName(u.province)} · ขอบเขตของ CityMETER`, {projects: p.sites.length > 0, trend: trendOf(ctx)})}`;
 }
 
 /* ---------- DOL record ---------- */

@@ -59,7 +59,9 @@ import {cueMarkup} from './cues.js';
 import {installSiteLabels} from './labels.js';
 import {extentPolygons, buildingsInExtent} from './extent-buildings.js';
 import {installTerrain, terrainFacts, terrainChips} from './shell/terrain.js';
-import {createCodec, createNavigator} from './shell/url.js';
+import {createCodec, createNavigator, parseTime} from './shell/url.js';
+import {LANG} from './shell/i18n.js';
+import {launchDocs, contextFile, trendAt, launchBlock, populationBlock, trendSources, validTrend, POPULATION_ID} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
 import {decodeExtents, decodeRecordExtents, installExtentLayers, extentCollection} from './extents.js';
 import {decodeRecordPoints, installRecordPoints, pointCollection, recordsAtPoint} from './record-points.js';
@@ -97,6 +99,9 @@ const state = {
   join: null, estateLit: null, buildingSel: null, locateProvince: null, lastPreset: '', blueBuildings: false,
   // Building camera: the x-ray solid, what was framed last ({id, key, refits}) and whether the user moved the map since.
   xray: null, framed: null, userCamera: false,
+  // Over time (TS-24): launches put together once from every project; Administrative Area's population file of the
+  // province, loaded the first time a view shows it; the range chip the reader chose; `t`, the address's period.
+  launch: null, trend: {docs: new Map(), loading: new Set(), failed: new Set()}, trendChip: '', t: '',
 };
 
 /* ---------- address (citymeter-shell, js/shell/url.js) ---------- */
@@ -191,6 +196,7 @@ function saveURL() {
   const f = values(), p = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v) p.set(k, v);
   if (state.metric !== 'plots') p.set('metric', state.metric);
+  if (state.t) p.set('t', state.t);
   if (!state.autoFocus) p.set('areas', 'all');
   if (state.view !== 'provinces') p.set('view', state.view);
   const {mode, id} = state.panel;
@@ -420,11 +426,60 @@ function panelCtx() {
 const waitingView = (text, failed) => `<section class="detail-head"><button type="button" class="btn quiet back" data-action="back">กลับ</button>
   <p class="hint">${esc(failed ? 'โหลดรายการจัดสรรไม่สำเร็จ ลองโหลดหน้าใหม่' : text)}</p></section>`;
 
+/* ---------- over time (TS-24) ---------- */
+/** The name a reading's area reads under: ประเทศไทย, the province, เขต/อำเภอ and the district (English where it exists). */
+function trendName(at, lang = LANG) {
+  if (at === 'TH') return lang === 'en' ? 'Thailand' : 'ประเทศไทย';
+  const [code, , district] = at.split('/');
+  if (!district) { const p = provinceByCode(code); return (lang === 'en' ? p?.en : p?.th) || code; }
+  const a = state.index?.byId.get(district);
+  if (!a) return at;
+  return lang === 'en' && a.nameEn ? a.nameEn : `${areaWord(a.province)}${a.name}`;
+}
+/**
+ * The readings for the overview (the country, or the province of the filter) or a district, with the sources for the
+ * provenance line: the projects' launches (project grain, whatever the filters, never the records' measure) and the
+ * area's people. Starts the load of the population file it still needs.
+ */
+function trendCtx(area) {
+  const at = trendAt({province: area ? '' : values().province, area});
+  state.launch ||= launchDocs(state.data.sites, {window: state.data.meta?.window || null, checkedOn: state.data.meta?.readOn || ''});
+  const file = contextFile(at);
+  const population = state.trend.docs.get(file) || null;
+  if (!population) loadTrend(file);
+  const opts = {t: state.t, nameOf: trendName, lang: LANG};
+  const launches = launchBlock(state.launch, at, opts);
+  const people = population ? populationBlock(population, at, {...opts, chip: state.trendChip}) : '';
+  if (!launches && !people) return null;
+  return {launches, people, source: trendSources({launch: Boolean(launches), population: people ? population : null}, LANG)};
+}
+/** Fetch one file once; a failure is said once (`trend`) and the views go on without the people. */
+function loadTrend(file) {
+  const t = state.trend;
+  if (t.docs.has(file) || t.loading.has(file) || t.failed.has(file)) return;
+  t.loading.add(file);
+  fetchJSON(file, {timeout: 90000})
+    .then(doc => {
+      if (!validTrend(doc, POPULATION_ID)) throw new Error(`Invalid trend file ${file}`);
+      t.docs.set(file, doc);
+      if (state.data) renderPanel();
+    })
+    .catch(e => { t.failed.add(file); partial('trend'); console.warn('trend', e); })
+    .finally(() => t.loading.delete(file));
+}
+/** A range chip: redraw the people with that range and keep the keyboard on the chip pressed. */
+function setTrendChip(chip) {
+  state.trendChip = chip;
+  renderPanel();
+  document.querySelector(`#panel-view [data-trend-chip="${CSS.escape(chip)}"]`)?.focus({preventScroll: true});
+}
+
 function renderPanel() {
   const view = $('panel-view');
   const {mode, id} = state.panel;
   renderCrumbs();
   const ctx = panelCtx(), metric = state.metric, data = state.data;
+  if (mode === 'unit' || mode === 'overview') ctx.trend = trendCtx(mode === 'unit' ? unitById(id) : null);
   let html = '';
   if (mode === 'site') {
     const s = siteById(id);
@@ -968,6 +1023,8 @@ function syncMetricSwitch() {
 }
 
 function onPanelAction(event) {
+  const chip = event.target.closest('[data-trend-chip]');
+  if (chip) { setTrendChip(chip.dataset.trendChip); return; }
   const target = event.target.closest('[data-action]');
   if (!target) return;
   const {action, id, value} = target.dataset;
@@ -1901,6 +1958,7 @@ function restoreFromURL() {
   for (const f of FIELDS) if (p.has(f)) { const v = f === 'province' ? provinceCodeFrom(p.get(f)) : p.get(f); if (f === 'search' || [...($(f).options || [])].some(o => o.value === v)) $(f).value = v; }
   if (['provinces', 'types', 'districts'].includes(p.get('view'))) state.view = p.get('view');
   if (p.get('metric') === 'records') state.metric = 'records';
+  state.t = p.get('t') && parseTime(p.get('t')) ? p.get('t') : '';
   if (p.get('areas') === 'all') state.autoFocus = false;
   state.view3d = p.get('view3d') !== '0';
   const district = p.get('district') && unitById(p.get('district'));
@@ -1918,7 +1976,7 @@ function restoreFromURL() {
 /** Browser back / forward (citymeter-shell): show the level the restored address names. */
 function restoreFromHistory() {
   for (const f of FIELDS) $(f).value = '';
-  Object.assign(state, {view: 'provinces', metric: 'plots', autoFocus: true, panel: overviewPanel(), history: [], buildingSel: null});
+  Object.assign(state, {view: 'provinces', metric: 'plots', autoFocus: true, panel: overviewPanel(), history: [], buildingSel: null, t: ''});
   restoreFromURL();
   $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
   update({fit: true});
@@ -2004,6 +2062,7 @@ const PARTIAL = {
   'data/records.json': ['รายการจัดสรรรายระเบียน', 'ไม่แสดงตาราง รายการรายระเบียน และการค้นหารายการ ตัวเลขรายจังหวัดและอำเภอยังครบ', 'Allocation records', 'The table, the single records and the record search are not shown; the province and district figures are complete'],
   'units': ['รูปอาคารของ CityMETER', 'อาคารบางจังหวัดแสดงจากแผนที่ฐานแทนชุดอาคารของ CityMETER', 'CityMETER building shapes', 'Buildings in some provinces come from the basemap instead of the CityMETER set'],
   'basemap': ['แผนที่ฐาน', 'ถนน แหล่งน้ำ และอาคารพื้นหลังอาจไม่แสดง ข้อมูลในแผงและตารางยังใช้ได้', 'Basemap', 'Roads, water and background buildings may be missing; the panel and the table still work'],
+  'trend': ['คนในพื้นที่รายเดือน', 'ไม่แสดงคนรายเดือนของพื้นที่ โครงการเปิดตัวและแปลงจัดสรรในแผงยังครบ', 'People in the area by month', 'The monthly count of people in the area is not shown; the launches and allocated plots in the panel are complete'],
 };
 function partial(key) {
   const words = PARTIAL[key];

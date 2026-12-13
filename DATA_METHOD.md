@@ -157,6 +157,13 @@ Rail: the nearest operating station and the nearest station under construction w
 a CityMETER unit of `data/building-units/` holds the ground (the Hotel units, extended round the University campuses;
 726 of the 798 pins stand in an evaluated unit).
 
+## 7a. Over time (0.4.0, time-series plan TS-24)
+
+- **Launches (project grain, series kind S5):** the projects of the developers' catalogues by the year the research team found them launched (`site.launch`, a year or a month; 134 of 1,538 projects), counted in the country, the project's province and its district (`js/trend-view.js#launchDocs`, in the browser from the projects the page holds). A mark is a year with at least one launch; the counts are in the table; the projects are listed under it (at most 12 shown, the rest in the table of projects). The research team checked launches from 18 Nov 2023 to 18 Nov 2026 (`meta.window`), and the line under the chart names that window. The years before the window are a segment of their own, defined as projects launched before the window and still in a developer's catalogue when it was read — projects sold out and taken off a catalogue are not there — so the chart draws the break at 2024, the window's first whole year, and says both definitions. A launch is the catalogue's own launch, never a permit, news or inspection date (§5). Launches never touch the records' measure (plots or records), and a year with more launches does not say that the estate market grew: no direction word.
+- **People (area context):** people in the register by month, CityMETER · Administrative Area's shared file of the province (`../administrativearea/data/trend/population/<CODE>.json`, relative to the page; built from CityMETER production's civil-register figures, its `DATA_METHOD.md` §16), with the shared module's pieces, on the overview and on a district. A month the source lacks is `no_data`, a month counted short `suppressed`, never 0; a file that does not load is said once (`PARTIAL.trend`).
+- **On screen:** “โครงการเปิดตัวตามปี” and “บริบทพื้นที่: คนรายเดือน” before the view's one provenance line, which gains their sources (“ปีเปิดตัวจากบัญชีโครงการ”, the population file with the day it was read).
+- **Not yet:** production's yearly flood history (2011–2024) as risk context waits for a read of production's flood `/info` (time-series plan TS-24).
+
 ## 8. Privacy and what is not published
 
 An allocator is named only when its name carries a legal-entity form (8,532 names); the other 2,961 records show no
