@@ -15,7 +15,7 @@ import {renderOverview, renderDistrict, trendSection} from '../js/panel.js';
 import {buildOverview, buildDistrictProfile} from '../js/profile-model.js';
 import {summarizeInsight} from '../js/area-insight.js';
 import {unitWords, provinces, provinceByCode} from '../js/model.js';
-import {launchDocs, launchBlock, populationBlock, windowText, trendSources, trendAt, contextFile, validTrend, POPULATION_ID} from '../js/trend-view.js';
+import {launchDocs, launchBlock, populationBlock, windowText, trendSources, trendAt, contextDoc, contextFile, validTrend, POPULATION_ID} from '../js/trend-view.js';
 import {direction} from '../js/shell/trend.js';
 
 const text = html => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ');
@@ -68,8 +68,9 @@ test('the launch block: the window named, the projects listed, no caveat and no 
 });
 
 test('the people: the province file, the module’s pieces', () => {
-  assert.equal(contextFile('NBI/D/1202'), '../administrativearea/data/trend/population/NBI.json');
-  assert.equal(contextFile('TH'), '../administrativearea/data/trend/population/TH.json');
+  assert.equal(contextFile('NBI/D/1202'), '../administrativearea/data/trend/population-pack/NBI.json');
+  assert.equal(contextFile('TH'), '../administrativearea/data/trend/population-pack/TH.json');
+  assert.equal(contextDoc({schema: 'citymeter-trend-pack/1', area: 'NBI', measures: [POPULATION_ID], docs: {[POPULATION_ID]: people}}), people, 'its measure out of the pack (OD-T33 ข)');
   assert.equal(trendAt({area: {id: '1202', province: 'NBI'}}), 'NBI/D/1202');
   assert.ok(validTrend(people, POPULATION_ID));
   const t = text(populationBlock(people, 'NBI/D/1202', {nameOf}));

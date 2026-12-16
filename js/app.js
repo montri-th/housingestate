@@ -61,7 +61,7 @@ import {extentPolygons, buildingsInExtent} from './extent-buildings.js';
 import {installTerrain, terrainFacts, terrainChips} from './shell/terrain.js';
 import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
-import {launchDocs, contextFile, trendAt, launchBlock, populationBlock, trendSources, validTrend, POPULATION_ID} from './trend-view.js';
+import {launchDocs, contextDoc, contextFile, trendAt, launchBlock, populationBlock, trendSources, validTrend, POPULATION_ID} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
 import {decodeExtents, decodeRecordExtents, installExtentLayers, extentCollection} from './extents.js';
 import {decodeRecordPoints, installRecordPoints, pointCollection, recordsAtPoint} from './record-points.js';
@@ -459,7 +459,8 @@ function loadTrend(file) {
   if (t.docs.has(file) || t.loading.has(file) || t.failed.has(file)) return;
   t.loading.add(file);
   fetchJSON(file, {timeout: 90000})
-    .then(doc => {
+    .then(json => {
+      const doc = contextDoc(json);   // the population pack of the place holds five measures (OD-T33 ข)
       if (!validTrend(doc, POPULATION_ID)) throw new Error(`Invalid trend file ${file}`);
       t.docs.set(file, doc);
       if (state.data) renderPanel();
