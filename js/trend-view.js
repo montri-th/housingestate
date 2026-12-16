@@ -12,17 +12,23 @@
  *               holds; no file, no production call. No direction word: launches by year do not say that the estate
  *               market grew (the plan's rule).
  *   population  people in the register by month, Administrative Area's shared file of the province (owner decision OD-T7):
- *               `../administrativearea/data/trend/population/<CODE>.json`, relative to the page.
+ *               `../administrativearea/data/trend/population-pack/<CODE>.json`, relative to the page: the measure
+ *               `population` of the province's pack (five measures, citymeter-shell 0.7.4).
  * Shown on the country and province overview and on a district; the view's one provenance line names the sources.
  */
-import {summaryText, chartHtml, badgeHtml, tableHtml, chipsHtml, chipsOf, direction, dateLabel, periodLabel, isMeasured, TREND_SCHEMA} from './shell/trend.js';
+import {summaryText, chartHtml, badgeHtml, tableHtml, chipsHtml, chipsOf, direction, dateLabel, periodLabel, isMeasured, trendFromPack, TREND_SCHEMA} from './shell/trend.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 /** Where Administrative Area publishes the population files, relative to this page as every data fetch is. */
-export const CONTEXT_BASE = '../administrativearea/data/trend/population/';
+export const CONTEXT_BASE = '../administrativearea/data/trend/population-pack/';
 export const POPULATION_ID = 'population';
 export const contextFile = at => `${CONTEXT_BASE}${!at || at === 'TH' ? 'TH' : String(at).split('/')[0]}.json`;
+/**
+ * The pack of a place holds five population measures (citymeter-trend-pack/1, time-series plan OD-T33 ข, citymeter-shell
+ * 0.7.4); this view takes its measure out of it.
+ */
+export const contextDoc = json => trendFromPack(json, POPULATION_ID);
 
 /** The trend address of a place: TH for the country, the province code, or a district `BKK/D/1012`. */
 export function trendAt({province = '', area = null} = {}) {
