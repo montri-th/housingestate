@@ -55,8 +55,8 @@ Owner 2026-11-18 15:28, VERBATIM: “ทำไมไม่มีหมู่บ�
   other record at its point (“จุดเดียวกับอีก N รายการ”). A record's mark is a neutral bullseye, never a house-type cue,
   from zoom 9.5; the plot type and the finder narrow the marks as they narrow the table; the chosen province's marks
   are in the focus style, the others quiet.
-- **An open record** is framed on its point in the model preset, the buildings round it drawn as round a project
-  (§6, `js/regions.js`), and lights the drawn buildings in its extent (§2b), else in the extent of a project the
+- **An open record** is framed on its extent (§2b, or a paired project's, §6) by the camera its width gives it, else on
+  its point in the model preset, the buildings round it drawn as round a project (§6, `js/regions.js`), and lights the drawn buildings in its extent (§2b), else in the extent of a project the
   research team paired with it (§6).
 
 ## 2b. A record's extent (release 0.3.0)

@@ -50,7 +50,7 @@ import {buildMapStyle, basemapPalette, TILEJSON_URL, MASSING_BEFORE, VENUE_XRAY_
 import {installMassing, outerRings, FOCUS_MIN_ZOOM} from './massing.js';
 import {squareAround, ringsBox, siteContextRegions, cameraSquare} from './regions.js';
 import {createBuildingUnitStore, cmTileUrl, CM_ATTRIBUTION} from './shell/building-units.js';
-import {presetFor, applyPreset, fitPitched, fitBuilding, twoPointBearing, screenBounds, groundAt, BUILDING_MAX_ZOOM} from './shell/camera.js';
+import {presetFor, applyPreset, fitPitched, fitBuilding, twoPointBearing, screenBounds, groundAt, CAMERA, BUILDING_MAX_ZOOM} from './shell/camera.js';
 import {installVenueXray} from './shell/venue-xray.js';
 import {guardRetainedTiles, guardElevationFreeze, mapBudget, budgetPixelRatio, watchContext} from './shell/maplibre-guard.js';
 import {buildBreadcrumb, renderBreadcrumb, breadcrumbText, DATASET} from './breadcrumb.js';
@@ -63,6 +63,7 @@ import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
 import {launchDocs, contextDoc, contextFile, trendAt, launchBlock, populationBlock, trendSources, validTrend, POPULATION_ID} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
+import {LOOK} from './look.js';
 import {decodeExtents, decodeRecordExtents, installExtentLayers, extentCollection} from './extents.js';
 import {decodeRecordPoints, installRecordPoints, pointCollection, recordsAtPoint} from './record-points.js';
 
@@ -185,11 +186,19 @@ function subjectExtent(subject) {
 /** The map id of an extent that is not a project's own (an open record's, or one a project takes from a record). */
 const EXTRA_EXTENT = 2147483000;
 /**
- * A building of an open estate is looked at in two-point perspective (eye), framed to the free part of the map (the
- * Fitness / Shopping centers building camera, owner 2026-10-29: “อาคารที่เลือก หรือ on focus ให้แสดงด้วยมุมมอง 2-point
- * perspective เสมอ zoom to fit viewport เสมอ”); a project is framed whole (its extent) in the model preset.
+ * A building of an open estate is looked at in two-point perspective (eye), corner-on and framed to the free part of the map. A
+ * project or a record with an extent takes the camera its width gives it in its family (js/look.js cameraOnOpen): the same one up
+ * to the family's limit, its lit buildings read as one; a wider estate is framed whole from above (the model preset), and so is one
+ * whose lit buildings reach over less than half of it (not built yet, or not on the map): there the ground is what there is to
+ * see. '' for an estate without an extent.
  */
-const twoPoint = () => state.panel.mode === 'building';
+const wholeEstate = () => state.panel.mode === 'site' || state.panel.mode === 'record';
+const estatePreset = () => {
+  const width = wholeEstate() ? estateWidthM(mapSubject()) : 0;
+  if (!(width > 0)) return '';
+  return litReachM(state.estateLit) * 2 < width ? LOOK.open.wide.camera : LOOK.cameraOnOpen('point', width);
+};
+const twoPoint = () => state.panel.mode === 'building' || estatePreset() === 'eye';
 const cameraPreset = () => presetFor({view3d: state.view3d, mode: state.panel.mode === 'overview' ? 'overview' : 'detail', twoPoint: twoPoint()});
 
 function saveURL() {
@@ -779,11 +788,51 @@ function estateBuildings(site, pieces) {
 /** Refits of one frame: the building may arrive in steps and the ground may move once when its DEM tile arrives. */
 const MAX_REFITS = 3;
 
+/** How wide the extent of an estate is, in metres; 0 while its file is not read, or for an estate without one. */
+function estateWidthM(s) {
+  const extent = subjectExtent(s);
+  return extent ? boxWidthM(ringsBox(outerRings({geometry: extent.geometry}))) : 0;
+}
+
+/** The larger side of a box [west, south, east, north], in metres. */
+function boxWidthM([w, so, e, n]) {
+  return Math.max((e - w) * 111320 * Math.cos((((so + n) / 2) * Math.PI) / 180), (n - so) * 110574);
+}
+
+/** How far lit buildings reach ({refs}, one object per join), in metres; 0 without any. */
+function litReachM(lit) {
+  if (!lit?.refs?.length) return 0;
+  if (litReachM.of !== lit) {
+    const refs = new Set(lit.refs), box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const {id, bbox: [w, so, e, n]} of state.massing?.buildings() || []) {
+      if (refs.has(id)) { box[0] = Math.min(box[0], w); box[1] = Math.min(box[1], so); box[2] = Math.max(box[2], e); box[3] = Math.max(box[3], n); }
+    }
+    litReachM.of = lit;
+    litReachM.m = box[2] > box[0] ? boxWidthM(box) : 0;
+  }
+  return litReachM.m;
+}
+
+/** The open estate as one target: its lit buildings, round the middle of its extent and its pin, with that outline. */
+function estateTarget() {
+  const s = mapSubject(), box = s && siteBounds(s), extent = subjectExtent(s);
+  if (!box) return null;
+  const [[w, so], [e, n]] = box, id = `${s.kind || 'site'}:${s.id}`;
+  return {id, key: id, refs: highlightIds(), anchor: [(w + e) / 2, (so + n) / 2], outline: extent ? outerRings({geometry: extent.geometry}).flat() : [], near: false};
+}
+
+/** What the scene is built round: the open building, or the lit buildings of the open estate whatever its camera. */
+const sceneTarget = () => (wholeEstate() ? estateTarget() : focusTarget());
+
+/** At most `max` of a list, evenly taken: a fit needs the reach of an estate, not every corner of its buildings. */
+const thinned = (list, max) => { const step = Math.max(1, Math.ceil(list.length / max)); return step > 1 ? list.filter((_, i) => i % step === 0) : list; };
+
 /**
- * The building being looked at: the open building of an estate. {id, key, refs, anchor: [lon, lat], near: false}; null
- * outside the building view.
+ * What the camera frames: the open building, or the open estate when its extent is known. {id, key, refs, anchor: [lon, lat],
+ * outline, near: false}; null for anything else.
  */
 function focusTarget() {
+  if (estatePreset()) return estateTarget();
   if (state.panel.mode !== 'building') return null;
   const b = state.buildingSel;
   if (!b) return null;
@@ -805,21 +854,23 @@ function highlightIds() {
 
 /**
  * Drawn shape of the building being looked at: x-ray features, outer rings with heights, and fit points — the
- * pieces as the focus tier draws them at building zoom (≥ 18).
+ * pieces as the focus tier draws them at building zoom (≥ 18), with the outline of an estate. `fit: false`: without the fit
+ * points, for the scene alone.
  */
-function focusShape(target = focusTarget()) {
+function focusShape(target = focusTarget(), {fit = true} = {}) {
   const features = target?.refs.length ? state.massing?.featuresOf(target.refs) || [] : [];
   const rings = features.flatMap(f => outerRings(f).map(ring => ({ring, height: Number(f.properties.height) || 3})));
   const map = state.map, terrain = Boolean(map?.terrain) && state.view3d;
   const pinGround = terrain && target ? groundAt(map, target.anchor) : 0;
-  let points = features.flatMap(f => {
+  let points = !fit ? [] : features.flatMap(f => {
     const pts = state.massing?.fitPointsOf([f.id], 18) || [];
     if (!terrain) return pts;
     const {g, low} = pieceGrounds(f, pinGround);
     return pts.map(q => [q[0], q[1], q[2], q[2] ? g : low]);
   });
-  if (!points.length) points = rings.flatMap(({ring, height}) => ring.flatMap(([lng, lat]) => [[lng, lat, 0], [lng, lat, height]]));
-  if (!points.length && target) {
+  if (fit && !points.length) points = rings.flatMap(({ring, height}) => ring.flatMap(([lng, lat]) => [[lng, lat, 0], [lng, lat, height]]));
+  if (fit && target?.outline?.length) points = [...thinned(points, 900), ...thinned(target.outline, 200).flatMap(([x, y]) => [[x, y, 0], [x, y, 12]])];
+  if (fit && !points.length && target) {
     const [lon, lat] = target.anchor, dLat = 45 / 110574, dLng = 45 / (111320 * Math.cos((lat * Math.PI) / 180));
     points = [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => [[lon + a * dLng, lat + b * dLat, 0], [lon + a * dLng, lat + b * dLat, 12]]);
   }
@@ -830,15 +881,15 @@ function focusShape(target = focusTarget()) {
 const xrayColors = () => ({fill: cssVar('--map-active-layer', '#347DA8'), stroke: cssVar('--map-selected-stroke', '#176B82')});
 
 /**
- * Highlight, eye-view scene and x-ray of the building being looked at (after every join or selection change).
- * Owner 2026-10-29: “อย่าให้ 3d building mass ตึกอื่นบังอาคารที่กำลังดูอยู่” — the building is drawn over every
- * other building (js/shell/venue-xray.js) and the focus buildings standing in front of it turn see-through.
+ * Highlight, scene and x-ray of what is open, a building or an estate (after every join or selection change): its buildings are
+ * drawn over every other one (js/shell/venue-xray.js), the surroundings are quiet and see-through, most of all what stands
+ * in front of it (the open scene of its family, js/look.js).
  */
 function syncFocusBuilding() {
   if (!state.loaded) return;
-  const shape = focusShape();
-  const eye = state.view3d && twoPoint() && shape.features.length > 0;
-  state.massing?.setScene(eye ? 'eye' : 'default', eye ? shape.rings : []);
+  const shape = focusShape(sceneTarget(), {fit: false});
+  const open = state.view3d && shape.features.length > 0 && LOOK.sceneOnOpen() === 'open';
+  state.massing?.setScene(open ? 'eye' : 'default', open ? shape.rings : []);
   const grounds = shape.features.map(f => (state.view3d ? pieceGrounds(f) : {g: 0, low: 0}));
   const key = `${state.view3d}|${shape.key}|${state.massing?.version ?? 0}|${theme()}|${grounds.map(x => `${x.g.toFixed(1)}/${x.low.toFixed(1)}`).join(',')}`;
   if (key !== syncFocusBuilding.key) {
@@ -891,12 +942,12 @@ function visibleBox() {
 
 /**
  * Building camera (owner 2026-10-29 19:47, the CityMETER · Shopping centers venue camera): the eye camera turns
- * corner-on to the building and every footprint and roof vertex fills the free part of the map. 3D off: the same box,
- * flat. Returns false when the open panel has nothing to frame.
+ * corner-on to the building and every footprint and roof vertex fills the free part of the map; a wide estate fills it from
+ * above. 3D off: the same box, flat. Returns false when the open panel has nothing to frame.
  */
 function frameFocus({instant = false} = {}) {
   const map = state.map;
-  if (!map || !state.loaded || !twoPoint()) return false;
+  if (!map || !state.loaded) return false;
   const target = focusTarget();
   const shape = focusShape(target);
   if (!target || !shape.points.length) return false;
@@ -907,7 +958,13 @@ function frameFocus({instant = false} = {}) {
     const [q0] = shape.points;
     const b = shape.points.reduce((acc, q) => acc.extend([q[0], q[1]]), new maplibregl.LngLatBounds([q0[0], q0[1]], [q0[0], q0[1]]));
     const W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
-    fitPitched(map, b, {preset: 'plan', padding: {top: box.top, left: box.left, right: W - box.right, bottom: H - box.bottom}, maxZoom: shape.rings.length ? BUILDING_MAX_ZOOM : 18, minZoom: 14, animate: animate() && !instant});
+    fitPitched(map, b, {preset: 'plan', padding: {top: box.top, left: box.left, right: W - box.right, bottom: H - box.bottom}, maxZoom: shape.rings.length ? BUILDING_MAX_ZOOM : 18, minZoom: target.outline ? 11 : 14, animate: animate() && !instant});
+    return true;
+  }
+  if (estatePreset() === 'model') {
+    // Not below the zoom a phone's buildings are drawn from: an estate wider than that view is entered at its middle.
+    const minZoom = Math.max(11, mobilePortrait() ? state.budget?.focusZoom || 0 : 0);
+    fitBuilding(map, shape.points, {box, preset: 'model', bearing: CAMERA.model.bearing, minZoom, maxZoom: 18, animate: animate() && !instant});
     return true;
   }
   const known = shape.rings.length > 0;
@@ -922,7 +979,7 @@ function frameFocus({instant = false} = {}) {
 function onGroundChange() {
   if (!state.loaded) return;
   syncFocusBuilding();
-  const target = twoPoint() ? focusTarget() : null;
+  const target = focusTarget();
   if (!target || !state.framed || state.framed.id !== target.id || state.userCamera || state.framed.refits >= MAX_REFITS) return;
   if (Math.abs(groundAt(state.map, target.anchor) - (state.framed.ground || 0)) < 3) return;
   state.framed.refits++;
@@ -931,7 +988,7 @@ function onGroundChange() {
 
 /** The free box changed after the building was framed: frame it again in the box it now has (unless the user moved). */
 function refitOnNewBox() {
-  const target = twoPoint() ? focusTarget() : null;
+  const target = focusTarget();
   const framed = state.framed;
   if (!target || !framed?.box || framed.id !== target.id || state.userCamera || framed.refits >= MAX_REFITS) return;
   const b = visibleBox(), f = framed.box;
@@ -944,7 +1001,11 @@ function refitOnNewBox() {
 function refitOnNewBuilding() {
   const target = focusTarget();
   if (!target || !state.framed || state.framed.id !== target.id || state.userCamera || state.framed.refits >= MAX_REFITS) return;
-  if (focusShape(target).key === state.framed.key) return;
+  const shape = focusShape(target);
+  if (shape.key === state.framed.key) return;
+  // A wide estate was framed by its outline: it moves again only for a building that stands outside the free part of the map.
+  const b = estatePreset() === 'model' && state.view3d ? screenBounds(state.map, shape.points) : null, f = state.framed.box;
+  if (b && b.minX >= f.left && b.maxX <= f.right && b.minY >= f.top && b.maxY <= f.bottom) { state.framed.key = shape.key; return; }
   state.framed.refits++;
   frameFocus();
 }
@@ -1259,9 +1320,10 @@ function fitDistrict(u, {instant = false} = {}) {
   else if (u) fitRecord(provinceRecord(u.province), {instant});
 }
 
-/** Frame a project in the model preset (plan while the phone sheet covers the map, or with 3D off). */
+/** Frame a project: the open one by its extent (frameFocus); one without an extent round its point, in the model preset (plan with 3D off). */
 function fitSite(s, {instant = false} = {}) {
   if (!s || !state.map) return;
+  if (wholeEstate() && mapSubject()?.id === s.id && frameFocus({instant})) return;
   const box = siteBounds(s);
   if (!box) { const p = provinceRecord(s.province); if (p) fitRecord(p, {instant}); return; }
   // A phone (University 0.1.4; owner 2026-11-12 12:26: “คลิกมหาลัยแล้วไม่แสดง 3d ทันที”): the project opens in 3D above the
@@ -1527,7 +1589,7 @@ function onMapClick(e) {
   const point = e.point;
   const s = state.pins?.hitTest(point);
   if (s) { selectSite(s.id, {fromPin: true, showPopup: true}); return; }
-  if (state.xray?.hitTest([point.x, point.y]) && frameFocus()) return;
+  if (state.panel.mode === 'building' && state.xray?.hitTest([point.x, point.y]) && frameFocus()) return;
   const hit = buildingTarget(point);
   if (hit) { selectBuilding(hit.key); return; }
   const station = state.stations?.hitTest(point);
@@ -1551,7 +1613,7 @@ function onMapMove(e) {
     if (!map || !state.loaded || !p) return;
     const pin = state.pins?.hitTest(p) || null;
     state.siteLabels?.hover(pin);
-    let over = Boolean(pin) || Boolean(state.xray?.hitTest([p.x, p.y])) || Boolean(buildingTarget(p)) || Boolean(state.stations?.hitTest(p)) || Boolean(state.recordLayer?.hitTest(p));
+    let over = Boolean(pin) || (state.panel.mode === 'building' && Boolean(state.xray?.hitTest([p.x, p.y]))) || Boolean(buildingTarget(p)) || Boolean(state.stations?.hitTest(p)) || Boolean(state.recordLayer?.hitTest(p));
     if (!over) { const c = state.extentLayers?.hitTest(p); over = c >= 0 && c !== EXTRA_EXTENT && state.data.sites[c]?.id !== openSite()?.id; }
     if (!over && state.showAreas && map.getZoom() < PROVINCE_FILL_MAX_ZOOM + 1.5) { const code = provinceAt(p); over = Boolean(code) && code !== $('province').value; }
     map.getCanvas().style.cursor = over ? 'pointer' : '';
@@ -1895,7 +1957,7 @@ function openMobilePanel({frame = true} = {}) {
   $('panel').classList.add('is-open');
   $('mobile-panel').setAttribute('aria-expanded', 'true');
   $('map-aha').hidden = true;
-  if (frame && !wasOpen && state.loaded && twoPoint()) frameFocus();
+  if (frame && !wasOpen && state.loaded && focusTarget()) frameFocus();
 }
 function closeMobilePanel() {
   const wasOpen = $('panel').classList.contains('is-open');
