@@ -64,13 +64,13 @@ export function installProvinceLayers(map, geojson) {
   const ids = (geojson?.features || []).map(f => String(f.id ?? f.properties?.id));
 
   /** units: the filtered units WITHOUT the province filter (every frame keeps its own total); selectedCode: the จังหวัด filter; focus: the Aha's codes. */
-  function update({units = [], selectedCode = '', focus = [], visible = true, metric = 'plots'} = {}) {
+  function update({units = [], selectedCode = '', focus = [], visible = true, metric = 'plots', bare = false} = {}) {
     current = buildProvinceModel(units, geojson, {metric});
     const focused = new Set(selectedCode ? [] : focus);
     for (const id of ids) {
       const p = current.byCode.get(id);
       p.selected = id === selectedCode; p.quiet = Boolean(selectedCode) && !p.selected; p.focus = focused.has(id);
-      const filled = !p.quiet;
+      const filled = !p.quiet && !bare;      // the subdistricts of an open district carry the reading (js/sublevel.js): no second scale beside theirs
       map.setFeatureState({source: SOURCE, id}, {fill: p.fill, filled, zero: filled && p.state === 'measured_zero', quiet: p.quiet, selected: p.selected, focus: p.focus});
     }
     for (const id of Object.values(PROVINCE_LAYERS)) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');

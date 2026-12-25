@@ -117,6 +117,17 @@ On the map the provinces are filled (`js/provinces.js`); with a province chosen,
 chips at their label points (no district outlines are drawn), the chip's swatch a 41-sample ramp over the province's
 districts.
 
+## 4a. Subdistricts (แขวง/ตำบล)
+
+A district opens into its subdistricts: `at=BKK/S/103902`. The codes, the names and the outlines are those CityMETER · Administrative Area publishes (`../administrativearea/data/subdistricts/<CODE>.json`, format `citymeter-subdistricts/1`), read by relative URL one province at a time and never copied here. They are frames for navigation and counting, not an official boundary certificate.
+
+- **Where a record stands.** A record stands where CityMETER production draws it (`data/record-points.json`); one whose point lies in another district than the one it is counted in stays with its district. Nothing is placed by the name of a place or by an address, and no record is moved to another district.
+- **This release.** 19,752 of 19,753 records stand in a subdistrict (100.0%). The others: 1 have a point in another district than the one they are counted in.
+- **The sum.** The subdistricts of a district plus “ไม่ระบุแขวง/ตำบล” are the figure the page shows for the district, in each measure the level opens for (`tests/sublevel.test.js`).
+- **Not known is not zero.** A subdistrict without a record reads as none only when every record of the district has a place; otherwise it is hatched, because one of them may stand there. Records whose value nobody recorded add nothing and are named apart.
+- **Measures.** It opens for both measures, plots and records, and follows the plot type on view.
+- **Colours and figures.** The page's own scale over the subdistricts of the open district (`js/sublevel.js` gives `buildAreaModel` and the district panel an index of subdistricts). No figure per square kilometre.
+
 ## 5. Projects and pins
 
 - **Pin** — the reference pin the research team selected from the publisher's own evidence (`27_MAP_REFERENCES`, the

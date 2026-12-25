@@ -209,7 +209,7 @@ export default {
     'วงกลมเล็ก = สถานีที่เปิดแล้ว': 'Small circle = open station',
     'กดเพื่อดูโครงการรอบ 1 กม. (ระยะตรง)': 'select to see the projects within 1 km (straight line)',
     'ค้นหา เส้นทาง กราฟ ตาราง': 'Search, path, chart, table',
-    'ประเทศไทย › จังหวัด › อำเภอ › โครงการ': 'Thailand › Province › District › Project',
+    'ประเทศไทย › จังหวัด › อำเภอ › ตำบล › โครงการ': 'Thailand › Province › District › Subdistrict › Project',
     '“เปิดกราฟ” เทียบจังหวัด ประเภทแปลง และอำเภอ': '“Open chart” compares provinces, plot types and districts',
     '“รายการ” เปิดตารางรายการจัดสรร': '“Records” opens the table of allocation records',
     'Tab ไปยังปุ่ม': 'Tab moves between buttons',
