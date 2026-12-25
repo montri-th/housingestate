@@ -128,7 +128,7 @@ export function decodeDataset(json, index = null) {
     const district = P.district[i] || '';
     const province = P.province[i] || P.sourceProvince[i] || '';
     const s = {id: key, kind: 'site', index: i, name: P.name[i], brand: P.brand[i] >= 0 ? brandNames[P.brand[i]] || '' : '', company, type: t, series: t?.series || 9,
-      latitude: Number.isFinite(lat) ? lat : null, longitude: Number.isFinite(lon) ? lon : null, pin: P.pin[i] || '', province, district,
+      latitude: Number.isFinite(lat) ? lat : null, longitude: Number.isFinite(lon) ? lon : null, pin: P.pin[i] || '', province, district, area: district,
       provinceFrom: P.province[i] ? 'point' : P.sourceProvince[i] ? 'source' : '',
       status: P.status[i] || [], launch: P.launch[i] || '', launchWindow: P.launchWindow[i] || '', price: P.price[i], band: P.band[i] || '',
       alias: Boolean(P.alias[i]), rail: station(P.rail[i], P.railM[i]), rail2: station(P.rail2[i], P.rail2M[i]),
@@ -271,7 +271,7 @@ export function decodeRecords(json, data) {
     const alt = json.alt?.[i] || {};
     const addr = C.addr[i];
     const r = {id, kind: 'rec', index: i, name: C.name[i] || '', state: NAME_STATES[C.state[i]] || 'src', allocator: C.al[i] >= 0 ? allocators[C.al[i]] || '' : '',
-      province: provinces[C.p[i]] || '', district: districts[C.d[i]] || '', plots: C.n[i], types: C.t[i] || null, scope: C.s[i],
+      province: provinces[C.p[i]] || '', district: districts[C.d[i]] || '', area: districts[C.d[i]] || '', plots: C.n[i], types: C.t[i] || null, scope: C.s[i],
       dolAddress: addr ? addr.map(k => (k >= 0 ? places[k] : '')) : null, alt: alt.alt || '', external: alt.ext || '', gov: alt.gov || '',
       held: held.has(i), pairs: (json.pairs?.[i] || []).map(([si, level]) => ({site: data?.sites?.[si] || null, level})).filter(p => p.site)};
     r.unit = unitById.get(r.district) || null;

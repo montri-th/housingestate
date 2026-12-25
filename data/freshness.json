@@ -1,0 +1,13 @@
+{
+ "schema": "citymeter-freshness/1",
+ "demo": "housingestate",
+ "builtOn": "2026-12-25",
+ "sources": [
+  {"id": "dol-allotments", "th": "ระเบียนจัดสรรที่ดิน · กรมที่ดิน ผ่าน CityMETER", "en": "Land allocation records · Department of Lands, through CityMETER", "cycle": "round", "newest": null, "readOn": "2026-11-18", "lateAfterDays": 365, "lane": "A", "uses": ["count", "map", "answer", "ranking"], "from": {"readOn": "data/estates.json#meta.readOn", "cycle": "DATA_METHOD.md: “esearch master”"}, "files": ["data/records.json", "data/record-points.json"]},
+  {"id": "developer-projects", "th": "บัญชีโครงการของผู้พัฒนา · ทะเบียนวิจัย CityMETER", "en": "Developers’ project lists · CityMETER research register", "cycle": "round", "newest": "2026-11-18", "readOn": "2026-11-18", "lateAfterDays": 365, "lane": "B", "uses": ["count", "launches"], "from": {"newest": "data/estates.json#meta.checkedOn", "readOn": "data/portfolio.json#meta.readOn", "cycle": "DATA_METHOD.md: “esearch master”"}},
+  {"id": "issuer-reports", "th": "รายงานประจำปีของบริษัทจดทะเบียน", "en": "Annual reports of listed companies", "cycle": "yearly", "newest": "2025-12-31", "readOn": "2026-11-18", "lateAfterDays": 550, "lane": "B", "uses": ["place"], "from": {"newest": "data/portfolio.json#projects.*.issuer?[*].asOf|max", "readOn": "data/portfolio.json#meta.readOn", "cycle": "DATA_METHOD.md: “annual-report facts”"}},
+  {"id": "rail-stations", "th": "สถานีรถไฟฟ้า · CityMETER Transit", "en": "Rail stations · CityMETER Transit", "cycle": "round", "newest": "2026-10-31", "readOn": null, "lateAfterDays": 365, "lane": "B", "uses": ["aha-rail", "rail-compare", "action=select-station"], "from": {"newest": "data/estates.json#meta.context.rail.asOf", "cycle": "DATA_METHOD.md: “transit-data-”"}},
+  {"id": "civil-register", "th": "คนในทะเบียนราษฎรรายเดือน · กรมการปกครอง", "en": "Registered population by month · Department of Provincial Administration", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "A", "uses": ["population"], "of": {"demo": "administrativearea", "source": "civil-register"}}
+ ],
+ "noFigures": {"data/area-index.json": "outlines and names of areas and lines", "data/extents.json": "shapes of buildings and grounds", "data/provinces.geojson": "outlines and names of areas and lines", "data/record-extents.json": "shapes of buildings and grounds"}
+}

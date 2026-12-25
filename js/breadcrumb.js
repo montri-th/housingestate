@@ -8,13 +8,14 @@
  */
 import {provinceByCode, PRODUCTION_DATASET} from './model.js';
 import {areaWord} from './areas.js';
+import {levelWord} from './shell/subareas.js';
 import {buildBreadcrumb as shellBreadcrumb, renderBreadcrumb, breadcrumbText, deepestHref} from './shell/breadcrumb.js';
 
 /** Production dataset code (`?d=`): the estate layer of CityMETER production, which reads the same records. */
 export const DATASET = PRODUCTION_DATASET;
 
 /** Pure model. province = production code or ''; area = district record {id, name, province} or null; site = {id, name, province} or null. */
-export const buildBreadcrumb = (sel = {}) => shellBreadcrumb(sel, {dataset: DATASET, provinceByCode, areaWord});
+export const buildBreadcrumb = (sel = {}) => shellBreadcrumb(sel, {dataset: DATASET, provinceByCode, areaWord, subWord: p => levelWord('S', p)});
 export {renderBreadcrumb, breadcrumbText};
 
 /** Production deep link of the deepest administrative crumb (for “ดูใน CityMETER”). */

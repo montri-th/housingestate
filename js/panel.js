@@ -472,24 +472,26 @@ export function renderCompany(p, ctx = {}) {
 
 export function renderDistrict(p, ctx = {}) {
   if (!p) return '';
-  const u = p.unit, unit = ctx.unit, word = areaWord(u.province);
+  // `p.sub` (js/sublevel.js#subView): the same reading for a subdistrict; `over` is the area above it.
+  const sub = p.sub || null, u = p.unit, unit = ctx.unit, word = sub ? sub.word : areaWord(u.province), over = sub ? sub.over : provinceName(u.province);
   const records = p.records === null ? '<section class="panel-section"><p class="hint">กำลังโหลดรายการจัดสรร</p></section>'
     : p.records.length ? `<section class="panel-section"><div class="section-heading">${heading('area', 'รายการจัดสรร')}<span class="hint">แปลงมากก่อน</span></div>${recordList(p.records.slice(0, 15), {index: ctx.index, showPlace: false})}${p.records.length > 15 ? moreButton(p.records.length) : ''}</section>` : '';
   const sites = p.sites.length ? `<section class="panel-section"><div class="section-heading">${heading('maps', 'โครงการที่ทีมวิจัยเก็บ')}<span class="hint">${num(p.sites.length)} โครงการ</span></div>${siteList(p.sites.slice(0, 20))}${p.sites.length > 20 ? `<p class="hint">อีก ${num(p.sites.length - 20)} โครงการบนแผนที่</p>` : ''}</section>` : '';
   return `<section class="detail-head store">
       <button type="button" class="btn quiet back" data-action="back">กลับ</button>
       <div class="identity">${pic('area', 'identity-pic')}<div>
-        <p class="eyebrow">${esc(word)} · <button type="button" class="link-button" data-action="select-province" data-id="${esc(u.province)}">${esc(provinceName(u.province))}</button></p>
+        <p class="eyebrow">${esc(word)} · ${sub ? `<button type="button" class="link-button" data-action="select-area" data-id="${esc(sub.district)}">${esc(over)}</button> · ` : ''}<button type="button" class="link-button" data-action="select-province" data-id="${esc(u.province)}">${esc(provinceName(u.province))}</button></p>
         <h2>${esc(word)}${esc(u.name)}</h2>${u.nameEn ? `<p class="subtle">${esc(u.nameEn)}</p>` : ''}</div></div>
-      <div class="metrics compact">${metricTile(u.plots, 'แปลงจัดสรร', 'area')}${metricTile(u.records, 'รายการ', 'dataset')}${metricTile(pct(p.share.value, p.share.total), `ของ${provinceName(u.province)}`, 'compare', `${num(p.share.value)} จาก ${num(p.share.total)} ${unit.one}`)}</div>
-      ${p.rank ? `<p class="rank-line">${pic('rank')}อันดับ ${num(p.rank.rank)} จาก ${num(p.rank.of)} ${esc(word)}ที่มีรายการในจังหวัด</p>` : ''}
-      ${actionBar({kind: 'district', area: {place: `${word}${u.name}`, province: provinceName(u.province)}})}
-      <div class="detail-actions">${link(productionLink({province: u.province, district: u.id}), 'ดูใน CityMETER', 'btn quiet source-link')}</div>
+      <div class="metrics compact">${metricTile(u.plots, 'แปลงจัดสรร', 'area')}${metricTile(u.records, 'รายการ', 'dataset')}${metricTile(pct(p.share.value, p.share.total), `ของ${over}`, 'compare', `${num(p.share.value)} จาก ${num(p.share.total)} ${unit.one}`)}</div>
+      ${p.rank ? `<p class="rank-line">${pic('rank')}อันดับ ${num(p.rank.rank)} จาก ${num(p.rank.of)} ${esc(word)}ที่มีรายการใน${sub ? esc(over) : 'จังหวัด'}</p>` : ''}
+      ${actionBar({kind: 'district', area: {place: `${word}${u.name}`, province: sub ? sub.where : provinceName(u.province)}})}
+      ${sub?.note || ''}
+      <div class="detail-actions">${link(sub ? sub.href : productionLink({province: u.province, district: u.id}), 'ดูใน CityMETER', 'btn quiet source-link')}</div>
     </section>
-    <section class="panel-section"><div class="section-heading">${heading('segment', 'ประเภทแปลง')}<span class="hint">${esc(unit.one)}</span></div>${plotTypeBars(p.types, unit)}</section>
+    ${ctx.subareas || ''}<section class="panel-section"><div class="section-heading">${heading('segment', 'ประเภทแปลง')}<span class="hint">${esc(unit.one)}</span></div>${plotTypeBars(p.types, unit)}</section>
     ${records}${sites}
     ${trendSection(ctx)}
-    ${provenance(ctx, `${word}${u.name} · ${provinceName(u.province)} · ขอบเขตของ CityMETER`, {projects: p.sites.length > 0, trend: trendOf(ctx)})}`;
+    ${provenance(ctx, `${word}${u.name} · ${sub ? `${over} · ` : ''}${provinceName(u.province)} · ขอบเขตของ CityMETER`, {projects: p.sites.length > 0, trend: trendOf(ctx)})}`;
 }
 
 /* ---------- DOL record ---------- */
