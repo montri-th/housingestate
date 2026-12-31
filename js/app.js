@@ -67,6 +67,8 @@ import {buildRecordModel, buildSubProfile} from './record-level.js';
 import {LANG} from './shell/i18n.js';
 import {launchDocs, contextDoc, contextFile, trendAt, launchBlock, populationBlock, trendSources, validTrend, POPULATION_ID} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
@@ -2275,6 +2277,8 @@ async function init() {
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: async () => { await ensureRecords(); return {data: state.data, records: state.records, index: state.index}; }});
     update();
     ensureFor(state.panel.mode);
     // The optional files follow the first paint (they are not needed to read the provinces), with or without a map:
