@@ -70,6 +70,7 @@ import {pageTitle} from './shell/title.js';
 import {installFinder} from './shell/finder.js';
 import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
+import {zoneOpen, watchZone} from './shell/zones.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
 import {decodeExtents, decodeRecordExtents, installExtentLayers, extentCollection} from './extents.js';
@@ -341,7 +342,7 @@ function update({fit = false} = {}) {
   if (f.search && !state.records) ensureRecords();
   const station = state.panel.mode === 'station' ? stationById(state.panel.id) : null;
   state.insight = summarizeInsight(state.unitNational, {metric: state.metric, province: f.province, provinces: provinceList(), nameOf, type: f.type});
-  state.focusIds = state.autoFocus && !f.province ? state.insight.ids : [];
+  state.focusIds = state.autoFocus && !zoneOpen() && !f.province ? state.insight.ids : [];
   state.stationProfile = station ? buildStationProfile(station, {sites: state.siteNational}) : null;
   state.provinceModel = state.provincesGeo?.features?.length ? buildProvinceModel(state.unitNational, state.provincesGeo, {metric: state.metric}) : null;
   state.page = 0;
@@ -2278,6 +2279,8 @@ async function init() {
     wireEvents();
     // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
     state.finder = installFinder({register: FIND, context: async () => { await ensureRecords(); return {data: state.data, records: state.records, index: state.index}; }});
+    // A neighbourhood of this kind lies over the view: every place it counts is on the map, whatever the page put in focus by itself.
+    watchZone(() => { update(); });
     update();
     ensureFor(state.panel.mode);
     // The optional files follow the first paint (they are not needed to read the provinces), with or without a map:
