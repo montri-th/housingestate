@@ -63,6 +63,7 @@ import {extentPolygons, buildingsInExtent} from './extent-buildings.js';
 import {installTerrain, terrainFacts, terrainChips, TERRAIN} from './shell/terrain.js';
 import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {createSubLevel, districtOfCode, provinceOfCode} from './sublevel.js';
+import {openParts, refill} from './shell/parts.js';
 import {buildRecordModel, buildSubProfile} from './record-level.js';
 import {LANG} from './shell/i18n.js';
 import {launchDocs, contextDoc, contextFile, trendAt, launchBlock, populationBlock, trendSources, validTrend, POPULATION_ID} from './trend-view.js';
@@ -251,11 +252,50 @@ function disposeSpatial() {
   syncExtents.extraOf = null;
 }
 
+// ---- the register arrives in parts (js/shell/parts.js): the exact points and the sources of a province come when it is looked into ----
+/** What a record says only once its part is here. */
+const LATE = Object.freeze(['longitude', 'latitude']);
+/** The provinces of some records, and of what stands round them or round a point. */
+const partsOf = (rows, points = []) => [...rows.map(r => r?.province), ...state.parts.near([...rows.map(r => [r?.longitude, r?.latitude]), ...points])];
+/** A place opens with its exact point and its sources, and those round it: their parts are read first. True while they are on their way. */
+function waitFor(rows, again, points) {
+  if (!state.parts || state.parts.whole || state.parts.has(partsOf(rows, points))) return false;
+  $('panel').setAttribute('aria-busy', 'true');
+  state.parts.need(partsOf(rows, points)).then(() => { $('panel').removeAttribute('aria-busy'); again(); });
+  return true;
+}
+/** What the view looks into: the chosen province, the open area, and the areas in focus. */
+function lookInto() {
+  if (!state.parts || state.parts.whole) return null;
+  return state.parts.need([values().province, state.index?.byId.get(openDistrict())?.province, ...state.focusIds]);
+}
+/** The open record or station of an address: [records, points]. */
+const openOf = () => { const {mode, id} = state.panel, s = mode === 'station' ? stationById(id) : null; return [mode === 'site' ? [siteById(id)] : [], s ? [[s.lon, s.lat]] : []]; };
+/** Parts have come: the same records say it exactly now. The view, the panel and the camera stay as they are. */
+function onParts() {
+  refill(state.data.sites, decodeDataset(state.raw, state.index).sites, LATE);
+  state.arrived = (state.arrived || 0) + 1;
+  refreshJoin.key = ''; syncFocusBuilding.key = '';
+  if (!state.started) return;
+  updatePins();
+  if (state.loaded) updateSpatialLayers();
+}
+/** The rows of the quiet dots: the same list until the view changes, or a part has moved some of them. */
+function pinContext(rows) {
+  if (pinContext.of !== rows || pinContext.at !== state.arrived) Object.assign(pinContext, {of: rows, at: state.arrived, rows: state.arrived ? rows.slice() : rows});
+  return pinContext.rows;
+}
+/** The outlines of a province are read after its places are here in full, so its subdistricts are counted once and rightly. */
+const outlineJSON = async (resource, options) => { await state.parts?.need([/([A-Z]{3})\.json$/.exec(resource)?.[1]]); return fetchJSON(resource, options); };
+/** The longest the page waits, at its start, for the exact points of what it opens on. */
+const PART_WAIT_MS = 2500;
+const forParts = asked => Promise.race([asked, new Promise(resolve => setTimeout(resolve, PART_WAIT_MS))]);
+
 /* ---------- เขต/อำเภอ → แขวง/ตำบล (js/sublevel.js, js/record-level.js, js/shell/subareas.js) ---------- */
 /** The chips of the subdistricts: every other name on the map keeps clear of them. */
 const SUB_CHIPS = '.subarea-chip:not([hidden])';
 const subs = createSubLevel({
-  fetchJSON, lang: LANG, dataset: DATASET, index: () => state.index, buildModel: (rows, index, {metric}) => buildRecordModel(rows, index, {metric, type: values().type}),
+  fetchJSON: outlineJSON, lang: LANG, dataset: DATASET, index: () => state.index, buildModel: (rows, index, {metric}) => buildRecordModel(rows, index, {metric, type: values().type}),
   pointOf: r => (Number.isFinite(r.lon) ? [r.lon, r.lat] : hasPoint(r) ? [r.longitude, r.latitude] : null), recordOf: () => 'records',
   words: {
     plots: {th: 'แปลง', en: ['plot', 'plots'], unknown: ['ไม่ทราบจำนวนแปลง', 'Plots not known in']},
@@ -380,6 +420,7 @@ function update({fit = false} = {}) {
   }
   drawChart();
   syncList();
+  lookInto();
   saveURL();
   const plots = state.unitScope.reduce((n, u) => n + u.plots, 0), records = state.unitScope.reduce((n, u) => n + u.records, 0);
   announce(`พบ ${num(plots)} แปลงจัดสรร ใน ${num(records)} รายการ · ${num(state.siteScope.length)} โครงการ`);
@@ -420,7 +461,7 @@ function updatePins() {
   const focus = detailSites();
   const selected = state.selectedId ? siteById(state.selectedId) : null;
   const list = selected && !focus.includes(selected) ? [...focus, selected] : focus;
-  state.pins.update(list, {context: state.contextRows});
+  state.pins.update(list, {context: pinContext(state.contextRows)});
   if (state.selectedId) state.pins.select(state.selectedId);
   state.siteLabels?.update(list, {selectedId: state.selectedId});
 }
@@ -703,6 +744,7 @@ function alignProvince(code) {
 function selectSite(id, {fromPin = false, history = true, showPopup = false} = {}) {
   const s = siteById(id);
   if (!s) return;
+  if (waitFor([s], () => selectSite(id, {fromPin, history, showPopup}))) return;
   if (hasPoint(s)) ensure3d();
   if (history && (state.panel.mode !== 'site' || state.panel.id !== id)) pushHistory();
   // A project outside the filters (a neighbour, a pair of a record) clears the filters that hide it.
@@ -788,6 +830,7 @@ function selectRecord(id) {
 function selectStation(id) {
   const s = stationById(id);
   if (!s) return;
+  if (waitFor([], () => selectStation(id), [[s.lon, s.lat]])) return;
   if (state.panel.mode !== 'station' || state.panel.id !== id) pushHistory();
   if (state.provincesGeo?.features?.length) { state.locateProvince ||= provinceLocator(state.provincesGeo); alignProvince(state.locateProvince([s.lon, s.lat])); }
   state.panel = {mode: 'station', id};
@@ -1726,6 +1769,7 @@ function onMapMove(e) {
 function installSpatialLayers() {
   const map = state.map;
   state.loaded = true;
+  state.parts.follow(state.map);
   // MapLibre 5.6.2 throws in its tile cover when the pitched building camera zooms out through 13–14 (js/shell/maplibre-guard.js).
   guardRetainedTiles(map, maplibregl.getVersion?.());
   // After a programmatic ease on terrain MapLibre 5.6.2 stops clamping the centre to the ground (js/shell/maplibre-guard.js).
@@ -1968,7 +2012,9 @@ function restartMap(reason) {
 
 async function startMap() {
   const el = $('map-failure');
-  try { await loadMapLibrary(); el.hidden = true; initMap(); }
+  // The places in view are framed on their exact points: they come while the map's own code does.
+  const near = lookInto();
+  try { await loadMapLibrary(); await forParts(near); el.hidden = true; initMap(); }
   catch (e) {
     el.hidden = false;
     el.innerHTML = `<p>โหลดแผนที่ไม่สำเร็จ ข้อมูล ตาราง และกราฟยังใช้งานได้</p><p class="hint">${esc(e.message || '')}</p><button type="button" class="btn">ลองโหลดแผนที่ใหม่</button>`;
@@ -2153,6 +2199,7 @@ function restoreFromHistory() {
   for (const f of FIELDS) $(f).value = '';
   Object.assign(state, {view: 'provinces', metric: 'plots', autoFocus: true, panel: overviewPanel(), history: [], buildingSel: null, t: ''});
   restoreFromURL();
+  if (waitFor(openOf()[0], restoreFromHistory, openOf()[1])) return;
   $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
   update({fit: true});
   ensureFor(state.panel.mode);
@@ -2235,6 +2282,7 @@ const PARTIAL = {
   'data/extents.json': ['กรอบพื้นที่โครงการ', 'ไม่แสดงกรอบพื้นที่และอาคารในกรอบ ตัวเลขแปลงจัดสรรยังครบ', 'Estate extents', 'Estate extents and the buildings inside them are not shown; the plot figures are complete'],
   'data/portfolio.json': ['หลักฐานของโครงการ', 'ไม่แสดงลิงก์ นิติบุคคล และเหตุการณ์ของโครงการ ตัวเลขแปลงจัดสรรยังครบ', 'Project evidence', 'Project links, legal entities and events are not shown; the plot figures are complete'],
   'data/records.json': ['รายการจัดสรรรายระเบียน', 'ไม่แสดงตาราง รายการรายระเบียน และการค้นหารายการ ตัวเลขรายจังหวัดและอำเภอยังครบ', 'Allocation records', 'The table, the single records and the record search are not shown; the province and district figures are complete'],
+  'parts': ['จุดละเอียดและแหล่งข้อมูลของบางจังหวัด', 'จุดของจังหวัดนั้นอาจคลาดได้ราวหนึ่งกิโลเมตร ชื่อและจำนวนยังใช้ได้', 'Exact points and sources of some provinces', 'Points there may be off by about a kilometre; names and counts still hold'],
   'subareas': ['ขอบเขตแขวง/ตำบล', 'หน้านี้แสดงได้ถึงระดับเขต/อำเภอ ตัวเลขของเขต/อำเภอยังครบ', 'Subdistrict outlines', 'The page goes down to districts only; the figures of a district are complete'],
   'units': ['รูปอาคารของ CityMETER', 'อาคารบางจังหวัดแสดงจากแผนที่ฐานแทนชุดอาคารของ CityMETER', 'CityMETER building shapes', 'Buildings in some provinces come from the basemap instead of the CityMETER set'],
   'basemap': ['แผนที่ฐาน', 'ถนน แหล่งน้ำ และอาคารพื้นหลังอาจไม่แสดง ข้อมูลในแผงและตารางยังใช้ได้', 'Basemap', 'Roads, water and background buildings may be missing; the panel and the table still work'],
@@ -2259,6 +2307,8 @@ async function init() {
     setProvinces(indexJSON.provinces);
     state.index = buildAreaIndex(indexJSON);
     state.provincesGeo = validFeatureCollection(provincesJSON) ? provincesJSON : {type: 'FeatureCollection', features: []};
+    state.raw = dataJSON;
+    state.parts = openParts(state.raw, {fetchJSON, onChange: onParts, onError: e => { partial('parts'); console.warn('Part of the register unavailable', e?.message || e); }});
     state.data = decodeDataset(dataJSON, state.index);
     state.stationById = new Map(state.data.stations.map(s => [s.id, s]));
     state.siteById = new Map(state.data.sites.map(s => [s.id, s]));
@@ -2281,6 +2331,8 @@ async function init() {
     state.finder = installFinder({register: FIND, context: async () => { await ensureRecords(); return {data: state.data, records: state.records, index: state.index}; }});
     // A neighbourhood of this kind lies over the view: every place it counts is on the map, whatever the page put in focus by itself.
     watchZone(() => { update(); });
+    // A link to a place opens on its exact point: its part is waited for a moment, never longer.
+    if (openOf().some(x => x.length)) await forParts(state.parts.need(partsOf(...openOf())));
     update();
     ensureFor(state.panel.mode);
     // The optional files follow the first paint (they are not needed to read the provinces), with or without a map:
@@ -2289,6 +2341,7 @@ async function init() {
     setTimeout(() => ensurePortfolio(), 2600);
     setTimeout(() => ensureRecords(), 4000);
     if (state.panel.mode !== 'overview') openMobilePanel();
+    state.started = true;
     window.dispatchEvent(new CustomEvent('citymeter:ready'));
     startMap();
   } catch (e) {
