@@ -216,3 +216,9 @@ When the page is left, one line of numbers goes to citymeter.pages.dev itself: w
 - **Neighbourhoods.** 270 places where 3,574 of this page's projects stand together, from `data/market/zones/housingestate.json` of CityMETER · Administrative Area (its DATA_METHOD, section 28). They are drawn from the points of this page; the outline follows the buildings, about 11 m outside them, and is a draft: no administrative area, and no name of its own unless the registry of neighbourhoods has one. Standing near is an observation, not a cause.
 - **What stands round them** (`why`): up to 900 places of this kind, each set against two businesses of another kind in the same district, like it inside or outside a shopping centre. Only what differs clearly is said, with the middle value of either side.
 - **Where it is heading.** Registered people of the subdistrict (Department of Provincial Administration) since December 2018, and the middle of a projection to December 2030. Never the people who pass by, and no forecast of this kind of place.
+
+## How the published page receives the register (release 0.4.17)
+
+- **The whole country first.** Every record with what a view of the country needs: its name, its area, its figures, and its point rounded to two decimals of a degree (about 1 km). Counts, lists, searches and shared links read this file alone.
+- **The rest by province.** The exact point and what only the record's own panel says come when a reader opens a record, a province or a district, or moves the map close enough for a kilometre to be seen (zoom 9). A record opens on its exact point; subdistricts are counted on exact points.
+- **Nothing is dropped.** The file in this repository is whole. Where the site is put together it is divided and proved to make the same register again; a part of another release is never mixed in.
