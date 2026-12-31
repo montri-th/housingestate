@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Building source round the campuses (owner 2026-11-12 07:31, VERBATIM: “ในต่างจังหวัดที่อาคาร 3d ของ OSM มีน้อยหรือ
-ไม่มี ไม่ได้เอา CityMETER มาเสริมให้”).
+"""Building source round the campuses (owner 2026-11-12 07:31: flag missing CityMETER coverage where provincial OSM 3D buildings are scarce or absent).
 
 data/building-units/ came from the CityMETER · Hotel build (via CityMETER · School): every อปท. holding a hotel with a
 point, Bangkok every เขต. An อปท. round a campus that holds no hotel was never evaluated, so the map drew OpenStreetMap

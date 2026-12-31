@@ -18,7 +18,7 @@ payments, chain = account_tree and compare = compare_arrows. Hotel 0.2.0 adds
 sea = waves, elevation = landscape, relief = height and forest (owner 2026-11-01:
 icons instead of long text on the map). Hotel 0.3.1 adds rank = leaderboard,
 date = event, distance = straighten (straight line), construction and dataset =
-database (owner 2026-11-01, “เรื่องภาษา”: symbols, logos, icons and charts keep
+database (owner 2026-11-01, review language use: symbols, logos, icons and charts keep
 the text short). School 0.1.0 replaces the hotel roles (hotel, bed, groups as
 meeting rooms, payments as recorded price, account_tree as chain, local_mall)
 with school (records), students = groups, teacher = co_present, classroom =
@@ -64,7 +64,7 @@ GLYPHS = {
     'elevation': ('landscape', 0xE564),
     'relief': ('height', 0xEA16),
     'forest': ('forest', 0xEA99),
-    # Hotel 0.3.1 (owner 2026-11-01, “เรื่องภาษา … ใช้ symbol, logo, icon, charts มาช่วยทำให้ text กระชับ”): ranks,
+    # Hotel 0.3.1 (owner 2026-11-01, shorten copy with symbols, logos, icons and charts): ranks,
     # the date and the dataset of the provenance line, straight-line distances and stations under construction.
     'rank': ('leaderboard', 0xF20C),
     'date': ('event', 0xE878),

@@ -1,10 +1,12 @@
 # CityMETER Housing Estate — verification
 
+**Release 0.4.15 (2026-12-31, cache tag `20261231-r5`):** citymeter-shell 0.12.0: how much the page is used is counted in totals, without knowing who; a line under the answer says what is counted and turns it off. No data file changes. This demo's own tests pass.
+
 **Release 0.4.14 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point. No data file changes. This demo's own tests pass.
 
 ## Release 0.3.0 — 18 พ.ย. 2569
 
-Owner 2026-11-18 15:28, VERBATIM: “แล้วก็ไม่เห็น จะ spatial join กับขอบเขต campus ของแต่ละหมู่บ้านจัดสรร ซึ่งต้อง highlight อาคาร 3d building mass ทุกอาคารภายในขอบเขตนั้น เหมือนที่ขอให้ทำเหมือนกับ university เลย”; 16:40, the owner's extract: “file OSM ล่าสุดอยู่นี่”.
+Owner 2026-11-18 15:28: join estate boundaries spatially and highlight every enclosed 3D building as in University; 16:40, the owner's extract: ระบุที่เก็บข้อมูล OSM รุ่นล่าสุด.
 
 - Data: `scripts/match-record-extents.py` on the owner's `thailand-latest.osm.pbf` (OSM base 2026-11-12 21:23 UTC, SHA-256 `92cd031a…034c`): 32,214 residential, construction and neighbourhood areas of 2,000 m² – 3 km²; 2,694 records take an extent (2,377 by name, 317 by size) in 1,992 areas → `data/record-extents.json` (1.2 MB). All 139 project extents are in the extract.
 - Rules tuned on what the first runs showed: a name that shares only road or district words is refused (ลัดดารมย์ ราชพฤกษ์-รัตนาธิเบศร์ had held เดอะทรัสต์ ราชพฤกษ์-รัตนาธิเบศร์); a script's part alone never holds a name (“JSP City @ แพรกษา” had matched เสนา วิลเลจ สุขุมวิท-แพรกษา); an area named for the record wins within 30 m over the neighbour's unnamed area that holds the point (ศุภาลัย เบลล่า บ้านสวน-เศรษฐกิจ: its point stands 9 m outside its own); unnamed areas only at 80–650 m² per plot (the 5th–90th percentile of the 1,512 areas their name confirms).
@@ -17,7 +19,7 @@ Owner 2026-11-18 15:28, VERBATIM: “แล้วก็ไม่เห็น จ
 
 ## Release 0.2.0 — 18 พ.ย. 2569
 
-Owner 2026-11-18 15:28 (on citymeter.pages.dev), VERBATIM: “ทำไมไม่มีหมู่บ้านใน production ที่ทำไว้แล้ว มี coordinate น่าจะครบแล้ว”.
+Owner 2026-11-18 15:28 (on citymeter.pages.dev): why production estates are missing despite likely complete coordinates.
 
 - Data: `scripts/fetch-record-points.py` read production's estate layer per district at zoom 11 (395 districts, 2,861 tiles, 713 with points, 2026-11-18 08:48 UTC); `scripts/build-record-points.py` wrote `data/record-points.json`: 19,753 of 19,753 records with a point, each inside its district's box, 10,987 distinct points (7,714 records alone, 12,039 sharing, up to 102 at one point). A second decode (a vector-tile library, independent of the build's reader) gave the same points within 1.1 m.
 - Quality (DATA_METHOD.md §2a): for the research team's 228 pairs with both points, production's point lies a median 23 m from the project's pin (184 within 300 m); the research master's `district_centroid_proxy` label is production's schema, not the points.
@@ -41,7 +43,7 @@ From the English walk of 0.1.3 on citymeter.pages.dev: `window.__citymeterI18n.m
 
 ## Release 0.1.3 — 18 พ.ย. 2569
 
-The family sync of citymeter-shell 0.6.3 (owner 2026-11-18, VERBATIM: “ทำเลย”): every demo, the hub and the Pages deploy take the bytes this release carries.
+The family sync of citymeter-shell 0.6.3 (owner 2026-11-18: approved proceeding immediately): every demo, the hub and the Pages deploy take the bytes this release carries.
 
 - Change: the note at the head of `js/shell/datasets.js` reads the dataset registry R01_DATASETS of 2026-11-18 (every demo in the group it had on 2026-11-12; Commercial District has its row since, `research.TH.commercialdistrict`, Location). No entry changes. `js/shell/manifest.json` names the new hash (`d2555aaf…7f663d`); `tests/shell.test.js` is the test every repository takes with it.
 - Local: 166 tests pass.

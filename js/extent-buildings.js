@@ -1,8 +1,6 @@
 /**
  * The drawn buildings that stand in the open estate's extent — lit with the estate, as an open campus lights its
- * buildings in CityMETER · University (owner 2026-11-12 11:12, VERBATIM: “กรอบมหาลัยโอเคนะ แต่ทำไมไม่แสดงอาคารทั้งหมด
- * ในกรอบเวลา highlight”, and for every campus: “apply ทุกมหาลัยได้มั้ย”; owner 2026-11-18 for this dataset: “ดูเรื่อง
- * ขอบเขต campus ให้แสดงผลในลักษณะเดียวกับ University นะ”).
+ * buildings in CityMETER · University (owner 2026-11-12 11:12: the university boundary is acceptable; investigate why highlighting omits buildings inside it, and for every campus: can this apply to every university; owner 2026-11-18 for this dataset: display campus boundaries as in University).
  *
  * A building stands in the extent when the interior point of one of its drawn pieces (js/shell/building-join.js#interiorOf)
  * lies inside the extent — inside an outer ring and outside its holes; every piece of that building is then lit (a

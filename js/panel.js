@@ -6,8 +6,7 @@
  * select-province · filter-type · filter-house · set-metric · back · explore-top · clear-focus · open-charts ·
  * open-table · clear-filter · leave-province.
  *
- * Copy (the Hotel rule of 2026-11-01, “เรื่องภาษา ขอที่ กระชับอ่านเข้าใจง่าย ใช้ symbol, logo, icon, charts มาช่วยทำให้
- * text กระชับ … ตรงกับ context ของ ICP ตาม product statement ไม่มี caveats เลย และเป็นธรรมชาติ”): short Thai in the words
+ * Copy (the Hotel rule of 2026-11-01, short words that read easily, with symbols, logos, icons and charts in place of long text, no caveats and natural Thai): short Thai in the words
  * of people reading land and housing supply — แปลงจัดสรร / รายการจัดสรร / โครงการ / ผู้พัฒนา / ผู้จัดสรร / เขต·อำเภอ /
  * จังหวัด / สถานี; pictograms and small bar charts carry what a sentence used to; no caveat on screen. Exactness comes
  * from the names themselves — “แปลงจัดสรร” is what the DOL records report, “รายการ” one record of the DOL website, a pair

@@ -23,7 +23,7 @@ Static site บน GitHub Pages — ES modules ผ่าน import map (ทุ�
 
 ## งาน
 
-T1 อ่านไฟล์ส่งออก (`scripts/xlsx-to-csv.py`) · T2 จับคู่หมุดกับกรอบ OSM (`scripts/match-extents.py`) · T3 สร้างข้อมูลและตรวจยอดกับ production (`scripts/build-data.py`) · T4 model ข้อค้นพบ และการค้นหา · T5 แผนที่ (ชิปอำเภอ กรอบและอาคารในกรอบ) · T6 แผง กราฟ ตาราง · T7 ภาษาอังกฤษ · T8 shell 0.6.3 · T9 เอกสาร handoff release · T10 เผยแพร่ ตรวจ live และอัปเดตทะเบียน (ดู `VERIFICATION.md`) · T11 family sync ของ shell 0.6.3 (เจ้าของอนุมัติ 18 พ.ย. 2569 “ทำเลย” · ขึ้น citymeter.pages.dev แล้ว 18 จาก 18 demo)
+T1 อ่านไฟล์ส่งออก (`scripts/xlsx-to-csv.py`) · T2 จับคู่หมุดกับกรอบ OSM (`scripts/match-extents.py`) · T3 สร้างข้อมูลและตรวจยอดกับ production (`scripts/build-data.py`) · T4 model ข้อค้นพบ และการค้นหา · T5 แผนที่ (ชิปอำเภอ กรอบและอาคารในกรอบ) · T6 แผง กราฟ ตาราง · T7 ภาษาอังกฤษ · T8 shell 0.6.3 · T9 เอกสาร handoff release · T10 เผยแพร่ ตรวจ live และอัปเดตทะเบียน (ดู `VERIFICATION.md`) · T11 family sync ของ shell 0.6.3 (เจ้าของอนุมัติ 18 พ.ย. 2569 เห็นชอบให้เริ่มทันที · ขึ้น citymeter.pages.dev แล้ว 18 จาก 18 demo)
 
 ## Acceptance criteria
 
