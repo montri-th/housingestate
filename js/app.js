@@ -868,8 +868,7 @@ function ownExtent() {
 
 /**
  * The drawn buildings in the open project's extent (js/extent-buildings.js: a piece's interior point inside the extent),
- * lit with the project (the University rule of 2026-11-12, owner 2026-11-18: “ดูเรื่อง ขอบเขต campus ให้แสดงผลในลักษณะ
- * เดียวกับ University นะ”); null for a project without an extent.
+ * lit with the project (the University rule of 2026-11-12, owner 2026-11-18: display campus boundaries as in University); null for a project without an extent.
  */
 function estateBuildings(site, pieces) {
   const e = subjectExtent(site);
@@ -934,7 +933,7 @@ function focusTarget() {
 
 /**
  * Buildings drawn in the active-layer colour: the open building; on an open project, every drawn building in its extent
- * (the University rule of 2026-11-12: “ทำไมไม่แสดงอาคารทั้งหมดในกรอบเวลา highlight”). Never the whole focus the join was
+ * (the University rule of 2026-11-12: why some buildings within the campus boundary remain unhighlighted). Never the whole focus the join was
  * given (University 0.1.1, live 2026-11-12: 406 pieces lit for 24 buildings).
  */
 function highlightIds() {
@@ -1422,7 +1421,7 @@ function fitSite(s, {instant = false} = {}) {
   if (wholeEstate() && mapSubject()?.id === s.id && frameFocus({instant})) return;
   const box = siteBounds(s);
   if (!box) { const p = provinceRecord(s.province); if (p) fitRecord(p, {instant}); return; }
-  // A phone (University 0.1.4; owner 2026-11-12 12:26: “คลิกมหาลัยแล้วไม่แสดง 3d ทันที”): the project opens in 3D above the
+  // A phone (University 0.1.4; owner 2026-11-12 12:26: selecting a university fails to show 3D immediately): the project opens in 3D above the
   // sheet, and not below the zoom the phone's buildings are drawn from — an estate wider than that view is entered at its middle.
   const phone = mobilePortrait();
   const preset = phone && state.view3d ? 'model' : sheetOpen() ? 'plan' : cameraPreset();
@@ -1987,7 +1986,7 @@ function ensure3d() {
 }
 
 /**
- * A phone's plan view turns 3D where the buildings are (owner 2026-11-11 20:38: “ลอง pan แผนที่ในภูเก็ตอาคาร 3d ไม่แสดงเลย”):
+ * A phone's plan view turns 3D where the buildings are (owner 2026-11-11 20:38: panning across Phuket shows no 3D buildings):
  * once the map has rested after the reader's own move at the zoom where the focus buildings are drawn, a flat camera
  * takes the 3D preset, as the 3D button does; a pitch set by hand stands.
  */

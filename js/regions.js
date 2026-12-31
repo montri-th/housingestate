@@ -1,9 +1,8 @@
 /**
  * Where the map draws buildings in detail (the focus tier of js/massing.js) — pure lon/lat helpers for js/app.js.
  *
- * A project is drawn with its surroundings, as a campus is in CityMETER · University (owner 2026-11-12 07:31, VERBATIM:
- * “อาคาร 3 มิติ นอกเขตมหาวิทยาลัยไม่แสดงเลย มันไม่เหมือนกับ demo ของ hotel เลย” and “ในต่างจังหวัดที่อาคาร 3d ของ OSM
- * มีน้อยหรือไม่มี ไม่ได้เอา CityMETER มาเสริมให้”): its extent and a square reaching SITE_CONTEXT_PAD_M past it, at least
+ * A project is drawn with its surroundings, as a campus is in CityMETER · University (owner 2026-11-12 07:31:
+ * 3D buildings outside the extent as in Hotel, and CityMETER buildings where OpenStreetMap has few or none): its extent and a square reaching SITE_CONTEXT_PAD_M past it, at least
  * SITE_CONTEXT_MIN_M from its centre — from CityMETER Building V4 wherever a CityMETER unit holds the ground
  * (data/building-units/: the Hotel units, extended round the University campuses by scripts/build-campus-units.py with
  * the same two figures; 726 of the 798 project pins stand in an evaluated unit). Wherever the reader moves the camera away from the

@@ -1,6 +1,5 @@
 /**
- * Records' own extents (data/record-extents.json, scripts/match-record-extents.py; 0.3.0, owner 2026-11-18: “ไม่เห็น จะ
- * spatial join กับขอบเขต campus ของแต่ละหมู่บ้านจัดสรร ซึ่งต้อง highlight อาคาร 3d building mass ทุกอาคารภายในขอบเขตนั้น”):
+ * Records' own extents (data/record-extents.json, scripts/match-record-extents.py; 0.3.0, owner 2026-11-18: spatially match buildings to each housing estate boundary; highlight every 3D building inside):
  * the OpenStreetMap residential area that holds a record's production point (or lies within 30 m of it) and carries its
  * name, or an unnamed area of its one estate whose plots fit it.
  */

@@ -1,6 +1,5 @@
 /**
- * Records at their production points (data/record-points.json, js/record-points.js; 0.2.0, owner 2026-11-18: “ทำไมไม่มี
- * หมู่บ้านใน production ที่ทำไว้แล้ว มี coordinate น่าจะครบแล้ว”): one point per DOL record of data/records.json, as
+ * Records at their production points (data/record-points.json, js/record-points.js; 0.2.0, owner 2026-11-18: investigate why existing housing estates are absent despite apparently complete production coordinates): one point per DOL record of data/records.json, as
  * production draws it, in the records' order; the records at one point stay separate records.
  */
 import test from 'node:test';

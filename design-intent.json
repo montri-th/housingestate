@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Housing Estate — 3D map of the allocated plots the DOL website allocation records report per production district and province (the CityMETER production estate layer), with the housing estate projects the research team collected from developers’ own catalogues: reference pins, approximate OpenStreetMap extents with the buildings inside lit, labels, starting prices and launches as shown, legal entities, paired records and rail context from the same registry",
-  "productVersion": "0.4.14",
+  "productVersion": "0.4.15",
   "updatedOn": "2026-12-31",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",
@@ -19,7 +19,7 @@
   },
   "colors": {
     "applied": "assets/theme.css — foundation pairs, semantic states, map roles, dataState (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft fill + ink), count classes, basemap-only tokens",
-    "analytical": "js/scales.js — li.supply for allocated plots (scaleVersion 671112f34b878219faf90fb3fd07cc05a919c134d798ff40fbc8ab278273c497) and count for records (4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980); exact 41-sample LUTs; identical HEX on both themes; all 41 samples by rank among the measured nonzero provinces, and among the districts of the chosen province for the district chips (owner standing rule “Color scale ขอให้ใช้ 41 scales ตาม LDS เสมอ”)",
+    "analytical": "js/scales.js — li.supply for allocated plots (scaleVersion 671112f34b878219faf90fb3fd07cc05a919c134d798ff40fbc8ab278273c497) and count for records (4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980); exact 41-sample LUTs; identical HEX on both themes; all 41 samples by rank among the measured nonzero provinces, and among the districts of the chosen province for the district chips (owner standing rule always use all 41 LDS colour samples)",
     "categorical": "js/cues.js — house type id → series (detached 1 circle, semi_detached 2 square, townhouse 3 triangle, mixed_low_rise 4 diamond, shophouse 5 cross, home_office 7 hexagon, low_rise_unspecified 9 dash); plot types are parts of the measure, drawn as neutral bars (--border-emphasis), never a series; no star",
     "parity": "scripts/check-lds-parity.mjs against the LDS base file and the Location Intelligence Profile (handoff/VERIFICATION.md)",
     "notDistributed": "full LDS library, the Location Intelligence Profile, other analytical families",

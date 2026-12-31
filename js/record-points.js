@@ -1,6 +1,6 @@
 /**
  * DOL records on the map, at the point CityMETER production draws for each (data/record-points.json, 0.2.0; owner
- * 2026-11-18 15:28, VERBATIM: “ทำไมไม่มีหมู่บ้านใน production ที่ทำไว้แล้ว มี coordinate น่าจะครบแล้ว”).
+ * 2026-11-18 15:28: why production estates are missing despite likely complete coordinates).
  *
  * One mark per point. The records production put at one point stay separate records: the mark carries their count, and
  * the open record's panel names them all (js/panel.js#renderRecord). A record is not a project: its mark is a neutral

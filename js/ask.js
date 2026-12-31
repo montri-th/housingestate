@@ -6,7 +6,7 @@
  *    estate, or the country/province overview (new estates, supply, prices). Google answers at the top of the results
  *    (AI Overview) and its AI Mode tab carries the question on. Never a link straight into AI Mode (`udm=50`): Google
  *    stops one that comes from another site at “Continue with this search?” (Hotel 0.3.3, measured 2026-11-02). Owner
- *    2026-11-02: “ทำให้มันตอบทันเลยได้มั้ย”;
+ *    2026-11-02: provide an immediate answer if possible;
  *  - Street View — only where the view has a point (a project's reference pin, or a station's, which is not an
  *    entrance: the label says “ใกล้”);
  *  - Google Maps — a search by the project's name + district + province.

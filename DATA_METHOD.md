@@ -36,7 +36,7 @@ pair of a record and a project, never as one place or as the project's size.
 
 ## 2a. Where a record is drawn (release 0.2.0)
 
-Owner 2026-11-18 15:28, VERBATIM: “ทำไมไม่มีหมู่บ้านใน production ที่ทำไว้แล้ว มี coordinate น่าจะครบแล้ว”.
+Owner 2026-11-18 15:28: why production estates are missing despite likely complete coordinates.
 
 - **Source.** CityMETER production's estate layer (`layer-estate-poi`): the point production draws for every DOL record,
   read from its public tiles, one district at a time (`…/estate/info/estate/{z}/{x}/{y}?inTileType=DISTRICT&inTileId=…`)
@@ -61,9 +61,8 @@ Owner 2026-11-18 15:28, VERBATIM: “ทำไมไม่มีหมู่บ�
 
 ## 2b. A record's extent (release 0.3.0)
 
-Owner 2026-11-18 15:28, VERBATIM: “แล้วก็ไม่เห็น จะ spatial join กับขอบเขต campus ของแต่ละหมู่บ้านจัดสรร ซึ่งต้อง highlight
-อาคาร 3d building mass ทุกอาคารภายในขอบเขตนั้น เหมือนที่ขอให้ทำเหมือนกับ university เลย”; 16:40, with the extract:
-“file OSM ล่าสุดอยู่นี่”.
+Owner 2026-11-18 15:28: spatially match buildings to each housing estate boundary; highlight every 3D building inside as in University; 16:40, with the extract:
+ระบุที่เก็บข้อมูล OSM รุ่นล่าสุด.
 
 - **Source.** The owner's OpenStreetMap extract of Thailand (Geofabrik `thailand-latest.osm.pbf`, OSM base 2026-11-12
   21:23 UTC, 330,174,243 bytes, SHA-256 `92cd031a…034c`; `data/record-extents.json` `meta.extract`), read with pyosmium
@@ -206,4 +205,8 @@ or a plot breakdown that does not add up.
 
 - **A name typed.** The list under the search box is made in the browser from the data of this page (`js/find.js`) and from the names of provinces, districts and subdistricts of CityMETER · Administrative Area (`data/market/names.json`). A name written another way, on the other keyboard layout or with a word one or two keys off is still found; a guess stands apart under its own heading. A press opens the view the name means, and nothing in the data changes.
 - **People round a point.** About how many people live within a distance of a point comes from CityMETER · Resident: the registered people of November 2026, shared over the buildings that should be homes, in squares of about 180 m. It is an estimate, rounded to two figures. It says nothing about who passes by, who buys, or tenants and workers registered elsewhere.
-- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser. Nothing is sent anywhere.
+- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser; which place it is, is never sent.
+
+## Counting the use of the page (release 0.4.15)
+
+When the page is left, one line of numbers goes to citymeter.pages.dev itself: which page, its language, a small or a wide screen, opened from another page of the site, by a link or by itself, first time, again or often, the seconds it was on screen, and how many times something was opened, found by typing, shared, kept, compared or followed (`js/shell/tally.js` holds the whole list). There is no name of a place in it, no words typed, no address, no code for a reader or a device, and no cookie; nothing ties one line to another. The lines are kept for up to three months, and totals after that. A line under the answer says so and turns it off for that browser; a browser that asks not to be tracked is not counted, and neither is a copy of the page on another site.
