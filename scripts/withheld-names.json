@@ -1,0 +1,10 @@
+{
+ "schema": "citymeter-withheld-names/1",
+ "readOn": "2027-01-01",
+ "about": "Labels of this page that a register filled with the name of a private person: which fields, the word that stands in the place of such a name, rows a reader found (listed, by id), labels that only look like a person's (keep). scripts/person_names.py holds the rule, scripts/withhold-names.py applies it.",
+ "fields": [
+  {"file": "data/records.json", "in": "cols", "rows": "columns", "id": "id", "name": "name", "label": "โครงการของบุคคลธรรมดา"},
+  {"file": "data/records.json", "in": "allocators", "rows": "list", "label": "ไม่เผยแพร่ชื่อบุคคล", "name": null}
+ ],
+ "keep": []
+}
