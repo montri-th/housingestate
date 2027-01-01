@@ -1,5 +1,7 @@
 # CityMETER Housing Estate — verification
 
+**Release 0.4.20 (2027-01-01, cache tag `20270101-r5`):** An estate, and a project paired with one, says how many houses for sale are listed in it, what they ask and when the listings were read, and leads to them in House for Sale (`js/offers.js`); no figure of the register changes. citymeter-shell 0.16.0. The menu lists Condo for Sale, Condo for Rent and House for Sale, a link to a condominium or an estate of theirs opens it, and the list of what opens, grows or closes near a place names the place itself “here”. This demo's own tests pass.
+
 **Release 0.4.19 (2027-01-01, cache tag `20270101-r4`):** citymeter-shell 0.15.0. A map that cannot start says why in plain words, a part of the page whose files a site does not hold leaves itself out, the market section says where a register does not reach, and a new block in it lists what opens, grows or closes near the place, each row with its year and the page it was read from. Otherwise this page looks and works as before. This demo's own tests pass.
 
 **Release 0.4.18 (2027-01-01, cache tag `20270101-r3`):** 75 records of the register of allocations read “โครงการของบุคคลธรรมดา” and one allocator “ไม่เผยแพร่ชื่อบุคคล”, because this page does not show the name of a private person. Their place, their plots and every total are what they were. This demo's own tests pass.

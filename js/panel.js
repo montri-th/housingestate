@@ -22,6 +22,7 @@ import {LANG} from './shell/i18n.js';
 import {provinceByCode, hasPoint, stationLink, productionLink, dolLink, TYPE_SHORT, COVERAGE_TH} from './model.js';
 import {areaWord} from './areas.js';
 import {cueMarkup} from './cues.js';
+import {OFFERS_PATH} from './offers.js';
 import {actionBar} from './ask.js';
 
 const NUMBER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
@@ -360,6 +361,17 @@ function pairSection(d, ctx) {
     ${recordList(d.pairs.map(p => p.record), {index: ctx.index, level: r => words[d.pairs.find(p => p.record === r)?.level]?.th || ''})}</section>`;
 }
 
+/** What the houses for sale in this estate ask, and the way to them (js/offers.js). In both languages here, as the demo it leads to writes it. */
+function offerSection(ctx) {
+  const o = ctx.offer, en = ctx.lang === 'en', t = (th, e) => (en ? e : th);
+  if (!o) return '';
+  const count = num(o.n), money = v => nw(`<b class="data-number">${v >= 1e6 ? (v / 1e6).toLocaleString('en-US', {maximumFractionDigits: 2}) : num(v)}</b> ${v >= 1e6 ? t('ล้านบาท', 'million baht') : t('บาท', 'baht')}`);
+  return `<section class="panel-section offer-section" id="offers"><div class="section-heading">${heading('fee', t('หมู่บ้านนี้มีประกาศขาย', 'Houses for sale in this estate'))}<span class="hint">${t(`${count} ประกาศ`, `${count} listing${o.n === 1 ? '' : 's'}`)}</span></div>
+    <p>${o.n > 1 ? t(`ขอค่ากลาง ${money(o.ask)} ต่อหลัง · ต่ำสุด ${money(o.low)}`, `They ask a median of ${money(o.ask)} a house · lowest ${money(o.low)}`) : t(`ขอ ${money(o.ask)}`, `It asks ${money(o.ask)}`)}</p>
+    <p class="hint">${t(`ราคาที่ขอในประกาศ ไม่ใช่ราคาที่ซื้อขายจริง · อ่าน ${thaiDate(o.readOn)}`, `What listings ask, not a price paid · read ${o.readOn}`)}</p>
+    <div class="detail-actions"><a class="btn offer-link" href="${esc(`${OFFERS_PATH}?e=estate:${encodeURIComponent(o.estate)}${en ? '&lang=en' : ''}`)}">${t(`ดู ${count} ประกาศขาย`, `See ${o.n === 1 ? 'the listing' : `the ${count} listings`}`)}</a></div></section>`;
+}
+
 /** Legal entities, parents and issuer facts the research team found for the project (verbatim roles, dated). */
 function evidenceSection(d, ctx) {
   const e = d.entry;
@@ -430,7 +442,7 @@ export function renderSite(d, ctx = {}) {
         <p class="links">${link(e.page, 'หน้าโครงการ')} ${link(e.catalogue, 'บัญชีโครงการ')} ${link(e.pinPage, 'หน้าที่มาของหมุด')}</p>
       </details>
     </section>
-    ${pairSection(d, ctx)}
+    ${offerSection(ctx)}${pairSection(d, ctx)}
     ${evidenceSection(d, ctx)}
     ${hasPoint(s) ? `<section class="panel-section terrain-section"><div class="section-heading">${heading('elevation', 'ภูมิประเทศ')}</div>
       <div class="fact-chips terrain-chips" data-terrain-for="${esc(s.id)}"><span class="hint">กำลังอ่านภูมิประเทศ</span></div></section>` : ''}
@@ -522,8 +534,8 @@ export function renderRecord(p, ctx = {}) {
         <p class="eyebrow">รายการจัดสรรที่ดิน · กรมที่ดิน</p>
         <h2${r.name ? '' : ' class="is-quiet"'}>${esc(recordName(r))}</h2>
         ${r.allocator ? `<p class="branch-name" title="ผู้จัดสรรตามระเบียน">${esc(r.allocator)}</p>` : ''}</div></div>
-      <div class="metrics compact">${plots}${scope ? metricTile(scope, 'ขอบเขตแปลง', 'segment') : ''}</div>
-      <div class="fact-chips">${r.district && p.unit ? `<button type="button" class="fact-chip" data-action="select-unit" data-id="${esc(r.district)}" title="ขอบเขตที่ CityMETER นับรายการนี้">${pic('area')}${esc(place)}</button>` : `<span class="fact-chip">${pic('area')}${esc(place)}</span>`}${p.extent?.m2 > 0 ? `<span class="fact-chip" title="ขนาดกรอบพื้นที่โดยประมาณจาก OpenStreetMap ไม่ใช่โฉนดหรือแนวเขตตามกฎหมาย">${pic('area')}${nw(`กรอบราว ${rai(p.extent.m2)} ไร่`)}</span>` : ''}</div>
+      <div class="metrics compact">${plots}</div>
+      <div class="fact-chips">${scope ? `<span class="fact-chip" title="ขอบเขตแปลง">${pic('segment')}${esc(scope)}</span>` : ''}${r.district && p.unit ? `<button type="button" class="fact-chip" data-action="select-unit" data-id="${esc(r.district)}" title="ขอบเขตที่ CityMETER นับรายการนี้">${pic('area')}${esc(place)}</button>` : `<span class="fact-chip">${pic('area')}${esc(place)}</span>`}${p.extent?.m2 > 0 ? `<span class="fact-chip" title="ขนาดกรอบพื้นที่โดยประมาณจาก OpenStreetMap ไม่ใช่โฉนดหรือแนวเขตตามกฎหมาย">${pic('area')}${nw(`กรอบราว ${rai(p.extent.m2)} ไร่`)}</span>` : ''}</div>
       ${address ? `<p class="fact-line" title="ที่ตั้งตามหน้าเว็บไซต์กรมที่ดิน">${pic('maps', 'fact-icon')}${esc(address)}</p>` : ''}
       ${p.point ? `<p class="fact-line" title="จุดที่ CityMETER production วางรายการนี้บนแผนที่">${pic('maps', 'fact-icon')}จุดตาม CityMETER production${p.atPoint.length ? ` · จุดเดียวกับอีก ${num(p.atPoint.length)} รายการ` : ''}</p>` : ''}
       ${names.length ? `<dl class="facts compact-facts">${names.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
@@ -533,7 +545,7 @@ export function renderRecord(p, ctx = {}) {
         <dl class="facts"><dt>รหัสหน้าเว็บ</dt><dd><span class="hint data-number">${esc(r.id)}</span></dd><dt>ตรวจ</dt><dd>${esc(thaiDate(meta.readOn || ''))}</dd></dl>
       </details>
     </section>
-    ${types}${pairs}${shared}
+    ${offerSection(ctx)}${types}${pairs}${shared}
     ${provenance(ctx, `${recordName(r)} · ${place}`, {projects: p.pairs.length > 0, osm: Boolean(p.extent), points: p.point ? String(p.pointsMeta?.readAt || '').slice(0, 10) : ''})}`;
 }
 
