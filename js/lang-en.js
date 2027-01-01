@@ -29,6 +29,8 @@ const district = (t, name) => t.known(`อำเภอ${name}`) || t.known(`เ�
 
 export default {
   exact: {
+    'โครงการของบุคคลธรรมดา': "A private person's estate",
+    'ไม่เผยแพร่ชื่อบุคคล': "A person's name, not shown",
     // Page and header
     'แปลงจัดสรรกระจุกอยู่ที่ไหน และรอบแปลงมีหมู่บ้านแบบไหน': 'Where do allocated plots concentrate, and what kind of estates surround a plot?',
     'แปลงจัดสรรกระจุกอยู่ที่ไหน และรอบแปลงมีหมู่บ้านแบบไหน — แผนที่ 3 มิติของหมู่บ้านจัดสรรทั่วประเทศ': 'Where do allocated plots concentrate, and what kind of estates surround a plot? A 3D map of housing estates nationwide',

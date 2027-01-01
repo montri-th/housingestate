@@ -1,5 +1,7 @@
 # CityMETER Housing Estate — verification
 
+**Release 0.4.18 (2027-01-01, cache tag `20270101-r3`):** 75 records of the register of allocations read “โครงการของบุคคลธรรมดา” and one allocator “ไม่เผยแพร่ชื่อบุคคล”, because this page does not show the name of a private person. Their place, their plots and every total are what they were. This demo's own tests pass.
+
 **Release 0.4.17 (2027-01-01, cache tag `20270101-r1`):** citymeter-shell 0.14.0. Where the page is published its register arrives in parts: the whole country at once, with every point to about a kilometre, and the exact point and the sources of a place when a reader looks at its province. A place opens on its exact point as before, and every count, name and link is the same. The line under the answer that says use is counted also names the page of terms of use of the data. This demo's own tests pass.
 
 **Release 0.4.16 (2026-12-31, cache tag `20261231-r7`):** citymeter-shell 0.13.0. The page shows the 270 neighbourhoods where 3,574 of its projects gather. This demo's own tests pass.

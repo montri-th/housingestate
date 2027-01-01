@@ -2,7 +2,7 @@
   "$schema": "./handoff.schema.json",
   "schemaVersion": "1.5.0",
   "productId": "citymeter-housingestate",
-  "productVersion": "0.4.17",
+  "productVersion": "0.4.18",
   "updatedOn": "2027-01-01",
   "documentType": "implementation-plan",
   "architecture": {

@@ -64,7 +64,7 @@ test('records: one per DOL website record, an 18-digit id with its public page, 
 test('allocators: named only with a legal-entity form; a nameless record says so, never an invented name', () => {
   const {records, recordsRaw} = load();
   const juristic = /(บมจ|บจก|หจก|หสน|บริษัท|ห้างหุ้นส่วน|จำกัด|มหาชน|สหกรณ์|มูลนิธิ|การเคหะแห่งชาติ|กองทุน|ธนาคาร|Co\.|Ltd|PCL|Limited|Company|Public)/i;
-  for (const a of recordsRaw.allocators) assert.ok(juristic.test(a), `allocator without a legal-entity form: ${a}`);
+  for (const a of recordsRaw.allocators) assert.ok(juristic.test(a) || a === 'ไม่เผยแพร่ชื่อบุคคล', `allocator without a legal-entity form: ${a}`);
   const nameless = records.records.filter(r => r.state === 'none');
   assert.equal(nameless.length, 2662);
   assert.ok(nameless.every(r => r.name === ''));
