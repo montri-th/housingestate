@@ -241,6 +241,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .detail-head h2 { font-size: 22px; overflow-wrap: anywhere; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .detail-actions .btn { min-height: 40px; font-size: 12px; }
+.detail-actions .offer-link { display: inline-flex; align-items: center; padding: 4px 14px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-canvas); text-decoration: none; }
+.detail-actions .offer-link:hover { background: var(--surface-alt); border-color: var(--border-emphasis); }
 .store-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 .brand-status { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 2px; font-size: 13px; }
 .brand-card { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border-hairline); }

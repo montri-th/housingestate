@@ -75,6 +75,7 @@ import {zoneOpen, watchZone} from './shell/zones.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
 import {decodeExtents, decodeRecordExtents, installExtentLayers, extentCollection} from './extents.js';
+import {loadOffers, offerOf} from './offers.js';
 import {decodeRecordPoints, installRecordPoints, pointCollection, recordsAtPoint} from './record-points.js';
 
 const freshness = pageFreshness();        // which source waits for its next round (data/freshness.json)
@@ -104,6 +105,8 @@ const state = {
   unitNational: [], siteNational: [], unitScope: [], siteScope: [], recordScope: null, contextRows: [], insight: null, scopeKey: '',
   view: 'provinces', page: 0, metric: 'plots', stationById: new Map(), stationProfile: null, stations: null,
   autoFocus: true, focusIds: [], selectedId: '',
+  // What the houses for sale in an estate ask (js/offers.js): undefined until an estate or a project opens, then the file or null.
+  offers: undefined,
   panel: {mode: 'overview', id: ''}, history: [], subLevel: null,
   map: null, loaded: false, mapTheme: '', popup: null, initialCameraDone: false, tileTemplate: '',
   view3d: true, showAreas: true,
@@ -549,7 +552,7 @@ function renderCrumbs() {
 /* ---------- panel ---------- */
 function panelCtx() {
   const osm = /planet\/(\d{4})(\d{2})(\d{2})_/.exec(state.tileTemplate || '');
-  return {meta: state.data.meta || {}, portfolioMeta: state.portfolio?.meta || null, unit: unit(), index: state.index, osmDate: osm ? `${osm[1]}-${osm[2]}-${osm[3]}` : ''};
+  return {lang: LANG, meta: state.data.meta || {}, portfolioMeta: state.portfolio?.meta || null, unit: unit(), index: state.index, osmDate: osm ? `${osm[1]}-${osm[2]}-${osm[3]}` : ''};
 }
 
 /** A view that waits for an optional file: its back button and a loading line (never an empty panel). */
@@ -623,10 +626,15 @@ function renderPanel() {
   const ctx = panelCtx(), metric = state.metric, data = state.data;
   if (mode === 'unit' || mode === 'overview') ctx.trend = trendCtx(mode === 'unit' ? unitById(id) : null);
   if (mode === 'unit' && state.subLevel) ctx.subareas = subs.listHtml(state.subLevel, {names: namesAbove()});
+  if ((mode === 'site' || mode === 'record') && state.offers === undefined) {
+    state.offers = null;
+    loadOffers().then(file => { state.offers = file; if (file && ['site', 'record'].includes(state.panel.mode)) renderPanel(); });
+  }
   let html = '';
   if (mode === 'site') {
-    const s = siteById(id);
-    html = s ? renderSite(buildSiteDetail(s, {data, portfolio: state.portfolio, records: state.records, extent: subjectExtent(s)}), ctx) : '';
+    const s = siteById(id), detail = s ? buildSiteDetail(s, {data, portfolio: state.portfolio, records: state.records, extent: subjectExtent(s)}) : null;
+    if (detail) ctx.offer = offerOf(state.offers, (detail.pairs || []).map(p => p.record.id));
+    html = detail ? renderSite(detail, ctx) : '';
   } else if (mode === 'company') {
     const u = companyById(id);
     html = u ? renderCompany(buildCompanyProfile(u, {portfolio: state.portfolio, houseTypes: data.types}), ctx) : '';
@@ -636,6 +644,7 @@ function renderPanel() {
   } else if (mode === 'sub') html = subPanel(id, ctx);
   else if (mode === 'record') {
     const r = recordById(id);
+    if (r) ctx.offer = offerOf(state.offers, [r.id]);
     html = r ? renderRecord(buildRecordProfile(r, {data, atPoint: recordsAtPoint(state.points, r), pointsMeta: state.points?.meta || null,
       extent: subjectExtent(recordSubject() || {kind: 'record', id: r.id, extentSite: r.pairs.map(p => p.site).find(x => x.extent >= 0) || null})}), ctx)
       : state.records ? '' : waitingView('กำลังโหลดรายการจัดสรร', state.failed.records);
